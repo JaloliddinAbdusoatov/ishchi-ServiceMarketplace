@@ -3,7 +3,7 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 \
     DJANGO_SETTINGS_MODULE=config.settings.production ISHCHI_ENV=production
 WORKDIR /app
 COPY requirements-production.lock ./
-RUN python -m pip install --require-hashes --only-binary=:all: -r requirements-production.lock \
+RUN test -x /usr/bin/openssl && python -m pip install --require-hashes --only-binary=:all: -r requirements-production.lock \
     && groupadd --gid 10001 ishchi && useradd --uid 10001 --gid 10001 --no-create-home ishchi \
     && mkdir -p /app/media /app/staticfiles && chown -R 10001:10001 /app
 COPY --chown=10001:10001 manage.py ./

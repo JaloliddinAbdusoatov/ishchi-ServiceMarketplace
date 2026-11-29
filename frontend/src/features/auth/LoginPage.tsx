@@ -1,3 +1,4 @@
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -5,7 +6,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { LogIn } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,12 +58,12 @@ export function LoginPage() {
   return (
     <div className="container flex min-h-[calc(100vh-12rem)] items-center justify-center py-10">
       <div className="w-full max-w-md">
-        <Card className="shadow-lg">
+        <Card className="border-t-4 border-t-primary shadow-sm">
           <CardHeader>
             <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <LogIn className="h-5 w-5" />
             </div>
-            <CardTitle className="text-2xl">{t("auth.loginTitle")}</CardTitle>
+            <h1 className="text-3xl font-bold tracking-tight">{t("auth.loginTitle")}</h1>
             <CardDescription>{t("auth.loginSubtitle")}</CardDescription>
           </CardHeader>
           <CardContent>
@@ -70,12 +71,13 @@ export function LoginPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="login-phone">{t("auth.phoneLabel")}</Label>
                 <Input
-                  id="login-phone"
+                  id="login-phone" type="tel" autoComplete="username"
+                    aria-invalid={Boolean(errors.phone_number)} aria-describedby={errors.phone_number ? "login-phone-error" : undefined}
                   placeholder={t("auth.phonePlaceholder")}
                   {...register("phone_number")}
                 />
                 {errors.phone_number && (
-                  <p className="text-xs text-destructive">
+                  <p role="alert" id="login-phone-error" className="text-xs text-destructive">
                     {t(`validation.${errors.phone_number.message}`, {
                       defaultValue: errors.phone_number.message || "",
                     })}
@@ -90,9 +92,10 @@ export function LoginPage() {
                     {t("auth.forgotPassword")}
                   </Link>
                 </div>
-                <Input id="login-password" type="password" {...register("password")} />
+                <PasswordInput id="login-password" autoComplete="current-password"
+                    aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "login-password-error" : undefined} {...register("password")} />
                 {errors.password && (
-                  <p className="text-xs text-destructive">
+                  <p role="alert" id="login-password-error" className="text-xs text-destructive">
                     {t(`validation.${errors.password.message}`, {
                       defaultValue: errors.password.message || "",
                     })}

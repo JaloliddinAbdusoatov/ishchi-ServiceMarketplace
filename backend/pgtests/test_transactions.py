@@ -174,8 +174,10 @@ def test_hire_commits_before_waiting_cancellation(employer_pair, unverified_work
     published_order.refresh_from_db()
     app.refresh_from_db()
     assert published_order.status == "CANCELLED"
-    # Cancellation retains historical hires; there is no individual unhire API.
-    assert published_order.hired_worker_count == 1 and app.status == "ACCEPTED"
+    # Cancellation releases capacity while retaining the original membership/provenance.
+    assert published_order.hired_worker_count == 0 and app.status == "ACCEPTED"
+    assert published_order.assignments.get(worker=worker).status == "CANCELLED"
+    assert published_order.assigned_workers.count() == 1
 
 
 def test_induced_failure_rolls_back_entire_hire(employer_pair, unverified_worker, published_order):

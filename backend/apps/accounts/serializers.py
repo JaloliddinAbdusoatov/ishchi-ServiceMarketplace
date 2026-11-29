@@ -57,6 +57,17 @@ class UserAccountUpdateSerializer(serializers.ModelSerializer):
         model = User
         fields = ["full_name", "email"]
 
+    def update(self, instance, validated_data):
+        update_fields = ["updated_at"]
+        if "full_name" in validated_data:
+            instance.full_name = validated_data["full_name"]
+            update_fields.append("full_name")
+        if "email" in validated_data:
+            instance.email = validated_data["email"]
+            update_fields.append("email")
+        instance.save(update_fields=update_fields)
+        return instance
+
     def validate_email(self, value):
         if value is None or value.strip() == "":
             return None

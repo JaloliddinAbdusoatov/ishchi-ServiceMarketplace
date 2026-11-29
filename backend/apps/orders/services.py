@@ -18,25 +18,27 @@ class OrderService:
     TERMINAL_STATUSES = {OrderStatus.COMPLETED, OrderStatus.CANCELLED, OrderStatus.CLOSED}
 
     @classmethod
-    def assign_worker_locked(cls, order, worker):
+    def assign_worker_locked(cls, order, worker, actor=None):
         """Caller holds the parent order lock inside atomic; SQLite uses IMMEDIATE writes."""
-        if order.status != OrderStatus.PUBLISHED:
+        if order.direct_recipient_id:
+            if order.status != OrderStatus.DRAFT or order.direct_recipient_id != worker.pk:
+                raise ConflictError("Direct request is not open for this worker.", code="direct_not_open")
+        elif order.status != OrderStatus.PUBLISHED:
             raise ConflictError("Order is not accepting workers.", code="order_already_assigned")
         hired = order.get_hired_workers()
         if any(w.pk == worker.pk for w in hired):
             raise ConflictError("Worker is already hired for this order.", code="worker_already_assigned")
-        if len(hired) >= order.capacity:
+        if order.hired_worker_count >= order.capacity:
             raise ConflictError("Order capacity is full.", code="order_already_assigned")
         if not worker.user.is_active or worker.user.is_anonymized or worker.user.account_status != "ACTIVE":
             raise ForbiddenActionError("Worker account is not active.", code="worker_not_active")
         if not worker.is_available:
             raise ConflictError("Worker is not currently available for hiring.", code="worker_unavailable")
-        if order.assigned_worker_id:
-            order.assigned_workers.add(order.assigned_worker)
-        else:
-            order.assigned_worker = worker  # Keep the original single-worker API compatible.
-        order.assigned_workers.add(worker)
-        order.status = OrderStatus.IN_PROGRESS if len(hired) + 1 >= order.capacity else OrderStatus.PUBLISHED
+        from apps.orders.assignments import AssignmentService
+        AssignmentService.hire_locked(order, worker, actor=actor)
+        if not order.assigned_worker_id:
+            order.assigned_worker = worker  # Historical first hire, never overwritten.
+        order.status = OrderStatus.IN_PROGRESS if order.hired_worker_count >= order.capacity else OrderStatus.PUBLISHED
         order.save(update_fields=["assigned_worker", "status", "updated_at"])
 
     @classmethod
@@ -76,6 +78,8 @@ class OrderService:
             raise BusinessRuleViolation("Service order not found.", code="order_not_found", status_code=404)
         if str(order.employer_id) != str(employer.id):
             raise ForbiddenActionError("You can only manage your own service orders.")
+        if order.direct_recipient_id:
+            raise ConflictError("Use direct request or individual assignment controls.", code="direct_order_controls")
         return order
 
     @classmethod
@@ -95,6 +99,9 @@ class OrderService:
         for field, value in validated_data.items():
             setattr(order, field, value)
         order.save()
+        if order.assignments.exists() and order.status != OrderStatus.DRAFT:
+            from apps.orders.assignments import AssignmentService
+            AssignmentService.reconcile_locked(order)
         return order
 
     @classmethod
@@ -124,6 +131,9 @@ class OrderService:
         if not order.published_at:
             order.published_at = timezone.now()
         order.save(update_fields=["status", "published_at", "updated_at"])
+        if order.assignments.exists():
+            from apps.orders.assignments import AssignmentService
+            AssignmentService.reconcile_locked(order)
         return order
 
     @classmethod
@@ -184,6 +194,8 @@ class OrderService:
                 f"Order is already in terminal status '{order.status}'.",
                 code="invalid_status_transition",
             )
+        from apps.orders.assignments import AssignmentService
+        AssignmentService.cancel_active_locked(order, "Order cancelled by employer.")
         order.status = OrderStatus.CANCELLED
         order.save(update_fields=["status", "updated_at"])
         cls._reject_pending_requests(order, "Order was cancelled by employer.", OrderStatus.CANCELLED)
@@ -207,6 +219,8 @@ class OrderService:
                 f"Order is already in terminal status '{order.status}'.",
                 code="invalid_status_transition",
             )
+        from apps.orders.assignments import AssignmentService
+        AssignmentService.cancel_active_locked(order, "Order closed by employer.")
         order.status = OrderStatus.CLOSED
         order.save(update_fields=["status", "updated_at"])
         cls._reject_pending_requests(order, "Order was closed by employer.", OrderStatus.CLOSED)
@@ -221,29 +235,19 @@ class OrderService:
                 "Only IN_PROGRESS orders with an assigned worker can be completed.",
                 code="invalid_status_transition",
             )
-        workers = order.get_hired_workers()
-        if not workers:
-            raise BusinessRuleViolation("Order has no assigned worker.", code="no_assigned_worker")
-
-        now = timezone.now()
-        order.status = OrderStatus.COMPLETED
-        order.completed_at = now
-        order.save(update_fields=["status", "completed_at", "updated_at"])
-        cls._reject_pending_requests(order, "Order completed.", OrderStatus.COMPLETED)
-
-        EmployerProfile.objects.filter(pk=order.employer_id).update(
-            completed_orders_count=F("completed_orders_count") + 1
-        )
-        WorkerProfile.objects.filter(pk__in=[worker.pk for worker in workers]).update(
-            completed_orders_count=F("completed_orders_count") + 1
-        )
-
-        for worker in workers:
-            NotificationService.notify(
-                recipient=worker.user,
-                event_type=NotificationEventType.ORDER_STATUS_CHANGED,
-                title=f"Order Completed: {order.title}",
-                message=f"Employer marked '{order.title}' as COMPLETED. You can now leave a review.",
-                data={"order_id": str(order.id), "status": OrderStatus.COMPLETED},
-            )
+        from apps.orders.assignments import AssignmentService
+        from apps.orders.models import AssignmentStatus
+        active = list(order.assignments.select_for_update(of=("self",)).select_related("worker__user", "order")
+                      .filter(status__in=AssignmentService.ACTIVE).order_by("pk"))
+        if len(active) > 1:
+            raise ConflictError("Complete individual assignments first.", code="individual_completion_required")
+        # Legacy single-worker endpoint explicitly starts/completes the sole active assignment.
+        if len(active) == 1:
+            assignment = active[0]
+            if assignment.status == AssignmentStatus.ASSIGNED:
+                AssignmentService.change_locked(assignment, "start", employer.user)
+            AssignmentService.change_locked(assignment, "complete", employer.user)
+        elif not order.assignments.filter(status=AssignmentStatus.COMPLETED).exists():
+            raise BusinessRuleViolation("Order has no completed assignment.", code="no_assigned_worker")
+        AssignmentService.finish_order_locked(order)
         return order

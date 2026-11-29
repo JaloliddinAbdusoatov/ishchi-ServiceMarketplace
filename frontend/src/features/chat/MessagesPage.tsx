@@ -174,7 +174,7 @@ export function MessagesPage() {
           }
         />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)] lg:h-[640px]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(180px,30%)_minmax(0,1fr)] lg:h-[640px]">
           <Card className="flex min-w-0 max-h-60 flex-col overflow-hidden lg:max-h-none">
             <div className="border-b px-4 py-3 text-sm font-semibold">
               {t("nav.messages")} ({conversations.length})
@@ -318,7 +318,7 @@ export function MessagesPage() {
                                 <button
                                   type="button"
                                   onClick={() => setReportMsgId(msg.id)}
-                                  className="opacity-0 group-hover:opacity-100 transition-opacity hover:text-destructive"
+                                  className="inline-flex min-h-8 min-w-8 items-center justify-center hover:text-destructive"
                                   aria-label={t("reports.reportBtn")}
                                 >
                                   <Flag className="h-3 w-3" />

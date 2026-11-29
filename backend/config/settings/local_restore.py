@@ -16,6 +16,6 @@ CACHES = {"default":{"BACKEND":"django.core.cache.backends.locmem.LocMemCache"}}
 SMS_BACKEND = "disabled"
 PAYMENT_ENABLED = False
 MEDIA_ROOT = Path(os.environ["DJANGO_MEDIA_ROOT"]).resolve()
-_sandbox = Path(r"D:\Ishchi-restore-sandbox").resolve()
+_sandbox = Path(r"D:\ISHCHI\restore-sandbox").resolve()
 if _sandbox not in MEDIA_ROOT.parents or not MEDIA_ROOT.is_dir():
     raise ImproperlyConfigured("An existing isolated recovery sandbox media directory is required.")

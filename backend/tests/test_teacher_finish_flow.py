@@ -74,7 +74,13 @@ def test_registered_unverified_team_to_chat_completion_reviews_and_admin(active_
     assert stranger.get(f"/api/v1/chat/conversations/{conv_id}/messages/").status_code == 403
     assert second.get(f"/api/v1/chat/conversations/{conv_id}/messages/").data["count"] == 2
     assert employer.post("/api/v1/reviews/", {"order": order_id, "rating": 5}, format="json").status_code == 400
-    assert employer.post(f"/api/v1/orders/{order_id}/complete/").status_code == 200
+    # Multi-worker completion is now explicitly individual; never finish a team implicitly.
+    assert employer.post(f"/api/v1/orders/{order_id}/complete/").status_code == 409
+    assignments = employer.get(f"/api/v1/orders/{order_id}/assignments/").data["data"]
+    for assignment in assignments:
+        endpoint = f"/api/v1/orders/{order_id}/assignments/{assignment['id']}/transition/"
+        assert employer.post(endpoint, {"action": "start"}, format="json").status_code == 200
+        assert employer.post(endpoint, {"action": "complete"}, format="json").status_code == 200
     for target in (user, second_user):
         response = employer.post("/api/v1/reviews/", {"order": order_id, "rating": 5, "reviewee": str(target.id)}, format="json")
         assert response.status_code == 201, response.data

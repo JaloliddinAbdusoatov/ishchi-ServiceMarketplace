@@ -159,6 +159,7 @@ class AccountDeletionAudit(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user_id = models.UUIDField(db_index=True)
     phone_hash = models.CharField(max_length=64)
+    erased_media_keys = models.JSONField(default=list, editable=False)
     role = models.CharField(max_length=20)
     reason = models.TextField(blank=True, default="")
     performed_by_id = models.UUIDField()

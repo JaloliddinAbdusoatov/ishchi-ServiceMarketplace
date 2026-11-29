@@ -1,5 +1,6 @@
+import { directOrdersEnabled } from "@/lib/features";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -14,7 +15,7 @@ import { NativeSelect } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { categoriesApi, ordersApi } from "@/services/api";
+import { categoriesApi, invitationsApi, ordersApi, workersApi } from "@/services/api";
 import { extractApiErrorMessage, getLocalizedCategoryName } from "@/lib/utils";
 
 const schema = z.object({
@@ -37,6 +38,25 @@ type FormValues = z.infer<typeof schema>;
 
 export function EmployerOrderFormPage() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const { t } = useTranslation();
+  if (!id && params.has("recipient") && (!directOrdersEnabled() || !params.get("recipient"))) {
+    return <Card className="space-y-4 p-6">
+      <h1 className="text-xl font-semibold">{t("direct.request")}</h1>
+      <p>{t("common.directUnavailable")}</p>
+      <Button asChild variant="outline"><Link to="/employer/find-workers">{t("nav.findWorkers")}</Link></Button>
+    </Card>;
+  }
+  return <OrderForm key={id || params.get("recipient") || "new"} id={id} recipient={id ? null : params.get("recipient")} />;
+}
+
+function OrderForm({ id, recipient }: { id?: string; recipient: string | null }) {
+  const recipientQuery = useQuery({
+    queryKey: ["worker", recipient],
+    queryFn: () => workersApi.detail(String(recipient)),
+    enabled: Boolean(recipient),
+  });
+  const [requestId] = useState(() => crypto.randomUUID?.());
   const isEdit = Boolean(id);
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -103,6 +123,14 @@ export function EmployerOrderFormPage() {
         start_date: values.start_date || null,
         deadline: values.deadline || null,
       };
+      if (recipient) {
+        if (!window.confirm(t("direct.confirm"))) return;
+        await invitationsApi.requestService(recipient, {...payload, request_id: requestId});
+        await queryClient.invalidateQueries({queryKey: ["invitations"]});
+        toast.success(t("direct.sent"));
+        navigate("/employer/invitations");
+        return;
+      }
       const targetId = id || savedOrderId;
       const saved = targetId
         ? await ordersApi.update(targetId, payload)
@@ -130,20 +158,22 @@ export function EmployerOrderFormPage() {
     }
   };
 
+  if (recipient && recipientQuery.isError) return <ErrorState onRetry={() => void recipientQuery.refetch()} />;
   if (isEdit && orderQuery.isLoading) return <Skeleton className="h-96" />;
   if (isEdit && orderQuery.isError) return <ErrorState onRetry={() => void orderQuery.refetch()} />;
 
   return (
     <Card className="max-w-3xl">
       <CardHeader>
-        <CardTitle>{isEdit ? t("employer.editOrderTitle") : t("employer.createOrderTitle")}</CardTitle>
+        {recipient && recipientQuery.data && <p className="font-medium">{recipientQuery.data.full_name}</p>}
+        <CardTitle>{recipient ? t("direct.request") : isEdit ? t("employer.editOrderTitle") : t("employer.createOrderTitle")}</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           {imageUploadFailed && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{t("employer.imageUploadFailed")}</p>}
           <div className="space-y-1.5">
             <Label htmlFor="ord-capacity">{t("employer.capacityLabel")}</Label>
-            <Input id="ord-capacity" type="number" min={1} max={50} {...register("capacity")} />
+            <Input id="ord-capacity" readOnly={Boolean(recipient)} type="number" min={1} max={50} {...register("capacity")} />
             {errors.capacity && <p role="alert" className="text-xs text-destructive">{t("validation.capacityRange")}</p>}
           </div>
           <div className="space-y-1.5">
@@ -172,7 +202,7 @@ export function EmployerOrderFormPage() {
               )}
             </div>
 
-            {!isEdit && (
+            {!isEdit && !recipient && (
               <div className="space-y-1.5">
                 <Label htmlFor="ord-status">{t("common.status")}</Label>
                 <NativeSelect id="ord-status" {...register("status")}>
@@ -245,19 +275,19 @@ export function EmployerOrderFormPage() {
               <Input id="ord-dead" type="date" {...register("deadline")} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ord-img">{t("employer.imageLabel")} ({t("common.optional")})</Label>
+              {!recipient && <><Label htmlFor="ord-img">{t("employer.imageLabel")} ({t("common.optional")})</Label>
               <Input
                 id="ord-img"
                 type="file"
                 accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                 onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-              />
+              /></>}
             </div>
           </div>
 
           <div className="flex gap-2 pt-2">
-            <Button type="submit" disabled={isSubmitting || catsQuery.isPending || catsQuery.isError || !catsQuery.data?.results.length}>
-              {isSubmitting ? t("common.loading") : t("common.save")}
+            <Button type="submit" disabled={isSubmitting || Boolean(recipient && !recipientQuery.data?.is_available) || catsQuery.isPending || catsQuery.isError || !catsQuery.data?.results.length}>
+              {isSubmitting ? t("common.loading") : recipient ? t("direct.request") : t("common.save")}
             </Button>
             <Button type="button" variant="outline" onClick={() => navigate(-1)}>
               {t("common.cancel")}

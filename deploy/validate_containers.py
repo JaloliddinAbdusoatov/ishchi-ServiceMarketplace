@@ -64,7 +64,9 @@ def main():
         for path in temp.iterdir():
             path.chmod(0o644)  # Synthetic fixtures must be readable by nginx UID 101.
         mount = lambda source, destination: ["--mount", f"type=bind,src={source},dst={destination},readonly"]
-        run(base + mount(ROOT / "deploy/nginx.conf.example", "/etc/nginx/nginx.conf")
+        connector = temp / "connector.conf"
+        connector.write_text('map $host $connector_authorized { default 0; }', encoding="ascii")
+        run(base + mount(connector, "/run/secrets/connector_config") + mount(ROOT / "deploy/nginx.conf.example", "/etc/nginx/nginx.conf")
             + mount(temp / "tls.crt", "/run/secrets/tls_certificate")
             + mount(temp / "tls.key", "/run/secrets/tls_key")
             + ["--entrypoint", "nginx", args.frontend_image, "-t"])

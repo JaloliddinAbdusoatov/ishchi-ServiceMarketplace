@@ -1,6 +1,6 @@
 from pathlib import Path
 from django.http import FileResponse, Http404
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_datetime
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -43,8 +43,14 @@ class ConversationListCreateView(APIView):
             order_id=OuterRef("order_id"), worker_id=OuterRef("worker_id"),
             status__in=[ApplicationStatus.PENDING, ApplicationStatus.ACCEPTED],
         )
+        from apps.orders.models import WorkerAssignment, AssignmentStatus
+        cancelled_assignment = WorkerAssignment.objects.filter(
+            order_id=OuterRef("order_id"), worker_id=OuterRef("worker_id"), status=AssignmentStatus.CANCELLED)
         qs = qs.filter(
-            Exists(valid_application),
+            ~Exists(cancelled_assignment),
+            (Q(order__direct_recipient__isnull=True) & Exists(valid_application)) |
+            (Q(order__direct_recipient=F("worker_id")) & Exists(WorkerAssignment.objects.filter(
+                order_id=OuterRef("order_id"), worker_id=OuterRef("worker_id")))),
             worker__user__is_active=True, worker__user__is_anonymized=False,
             worker__user__account_status="ACTIVE",
             employer__user__is_active=True, employer__user__is_anonymized=False,

@@ -5,7 +5,7 @@ export function Footer() {
   const { t } = useTranslation();
 
   return (
-    <footer className="border-t bg-card py-10 mt-16">
+    <footer className="mt-8 border-t bg-card py-8">
       <div className="container grid gap-8 md:grid-cols-3">
         <div>
           <div className="flex items-center gap-2">
@@ -18,7 +18,7 @@ export function Footer() {
         </div>
 
         <div className="space-y-2 text-sm">
-          <h4 className="font-semibold text-foreground">{t("nav.marketplace")}</h4>
+          <h2 className="font-semibold text-foreground">{t("nav.marketplace")}</h2>
           <ul className="space-y-1.5 text-muted-foreground">
             <li>
               <Link to="/marketplace?tab=orders" className="hover:text-primary">
@@ -39,7 +39,6 @@ export function Footer() {
         </div>
 
         <div className="space-y-2 text-sm">
-          <h4 className="font-semibold text-foreground">{t("brand.name")}</h4>
           <p className="text-xs text-muted-foreground">
             © {new Date().getFullYear()} ISHCHI. {t("landing.footerRights")}
           </p>

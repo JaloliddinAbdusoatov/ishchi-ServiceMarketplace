@@ -207,7 +207,11 @@ class Command(BaseCommand):
             ChatService.send_message(conversation, employer.user, "Assalomu alaykum! Ish tafsilotlarini kelishib olamizmi?")
             ChatService.send_message(conversation, participants[0].user, "Va alaykum assalom! Qulay vaqt va ish hajmini yozib yuboring.")
             if stage in (0, 1):
-                order = OrderService.complete_order(order.pk, employer)
+                from apps.orders.assignments import AssignmentService
+                for assignment in order.assignments.all():
+                    AssignmentService.transition(order.pk, assignment.pk, employer.user, "start")
+                    AssignmentService.transition(order.pk, assignment.pk, employer.user, "complete")
+                order.refresh_from_db()
                 for worker in order.get_hired_workers():
                     ReviewService.create_review(employer.user, order.pk, rng.randint(4, 5),
                         "Ish sifatli va o'z vaqtida bajarildi.", reviewee_id=worker.user_id)

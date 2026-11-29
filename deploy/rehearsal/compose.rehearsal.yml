@@ -1,0 +1,297 @@
+# Prepared bundle only. Materialize via rehearse.py. Keep all services stopped until exact scope approval.
+name: ishchi-rehearsal-v3
+x-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+services:
+  backend: &backend
+    pull_policy: never
+    image: ${BACKEND_IMAGE:?Select reviewed image}
+    user: "10001:10001"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m,mode=1777"]
+    cpus: 2
+    environment: &app-env
+      ISHCHI_PRODUCTION_PURPOSE: runtime
+      DJANGO_ALLOWED_HOSTS: rehearsal-v3.invalid
+      CSRF_TRUSTED_ORIGINS: https://rehearsal-v3.invalid
+      CORS_ALLOWED_ORIGINS: https://rehearsal-v3.invalid
+      DJANGO_SECRET_KEY_FILE: /run/secrets/django
+      DB_PASSWORD_FILE: /run/secrets/db-password
+      REDIS_PASSWORD_FILE: /run/secrets/redis-password
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      ISHCHI_ENV: production
+      TRUST_HTTPS_PROXY: "true"
+      TRUSTED_PROXY_IPS: "127.0.0.1"
+      HEALTHCHECK_HOST: rehearsal-v3.invalid
+      DJANGO_MEDIA_ROOT: /app/media
+      DB_SSLROOTCERT: /run/secrets/postgres-ca.pem
+      REDIS_SSLROOTCERT: /run/secrets/redis-ca.pem
+    secrets:
+      - django
+      - {source: runtime_password, target: db-password}
+      - {source: redis_password, target: redis-password}
+      - source: postgres_ca
+        target: postgres-ca.pem
+      - source: redis_ca
+        target: redis-ca.pem
+    volumes:
+      - ./probe.py:/app/probe.py:ro
+      - media:/app/media
+      - static:/app/staticfiles
+      - D:/ISHCHI/rehearsal-v3/trust:/run/ishchi-rehearsal-v3-trust:ro
+      - D:/ISHCHI/rehearsal-v3/secrets/runtime-approval:/run/ishchi-rehearsal-v3-approval:ro
+      - D:/ISHCHI/rehearsal-v3/secrets/interlock:/run/ishchi-rehearsal-v3-interlock:ro
+    networks: [ingress, default]
+    ports: ["127.0.0.1:8446:8443"]
+    stop_grace_period: 45s
+    restart: "no"
+    pids_limit: 128
+    mem_limit: 512m
+    logging: *bounded-logging
+  gateway:
+    pull_policy: never
+    image: ${FRONTEND_IMAGE:?Select reviewed image}
+    # Shared loopback avoids trusting mutable container subnets or exposing WSGI.
+    network_mode: service:backend
+    depends_on:
+      backend:
+        condition: service_started
+    user: "101:101"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m,mode=1777"]
+    volumes:
+      - ./nginx.conf.example:/etc/nginx/nginx.conf:ro
+      - ./gateway.sh:/etc/nginx/rehearsal-check.sh:ro
+      - media:/srv/ishchi/media:ro
+      - static:/srv/ishchi/static:ro
+    cpus: 1
+    secrets: [tls_certificate, tls_key, connector_config, origin_ca]
+    stop_grace_period: 15s
+    restart: "no"
+    pids_limit: 64
+    mem_limit: 128m
+    logging: *bounded-logging
+  migrate:
+    <<: *backend
+    profiles: [operator]
+    environment:
+      <<: *app-env
+      ISHCHI_PRODUCTION_PURPOSE: migration
+    ports: []
+    networks: [default]
+    restart: "no"
+    healthcheck: {disable: true}
+    command: [python, manage.py, migrate, --noinput]
+    volumes:
+      - D:/ISHCHI/rehearsal-v3/trust:/run/ishchi-rehearsal-v3-trust:ro
+      - D:/ISHCHI/rehearsal-v3/secrets/migration-approval:/run/ishchi-rehearsal-v3-approval:ro
+      - D:/ISHCHI/rehearsal-v3/secrets/interlock:/run/ishchi-rehearsal-v3-interlock:ro
+    secrets:
+      - django
+      - {source: migration_password, target: db-password}
+      - {source: postgres_ca, target: postgres-ca.pem}
+      - {source: redis_ca, target: redis-ca.pem}
+  postgres-rehearsal-v3: &pg
+    pull_policy: never
+    image: postgres:18-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+    user: postgres
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:rw,noexec,nosuid,mode=1777,size=16m", "/var/run/postgresql:rw,uid=70,gid=70,size=8m"]
+    entrypoint: [sh, /config/postgres-start.sh]
+    environment:
+      POSTGRES_DB: ishchi_marketplace_rehearsal_v3
+      POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=peer
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./sql:/config:ro
+    secrets: [bootstrap_password, pg_cert, pg_key]
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -d, ishchi_marketplace_rehearsal_v3]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+    stop_grace_period: 60s
+    restart: "no"
+    cpus: 2
+    mem_limit: 1g
+    pids_limit: 128
+    logging: *bounded-logging
+  redis-rehearsal-v3: &redis
+    pull_policy: never
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    user: redis
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command: [redis-server, /etc/redis/redis.conf]
+    secrets:
+      - {source: redis_cert, target: redis.crt}
+      - {source: redis_key, target: redis.key}
+      - {source: redis_ca, target: redis-ca.pem}
+      - redis_acl
+    volumes: ["redisdata:/data", "./redis/redis.conf.example:/etc/redis/redis.conf:ro"]
+    healthcheck:
+      test: [CMD-SHELL, 'redis-cli --tls --cacert /run/secrets/redis-ca.pem -h redis-rehearsal-v3 ping 2>&1 | grep -q NOAUTH']
+      interval: 10s
+      timeout: 4s
+      retries: 6
+    stop_grace_period: 30s
+    restart: "no"
+    cpus: 1
+    mem_limit: 512m
+    pids_limit: 64
+    logging: *bounded-logging
+  backup:
+    profiles: [operator]
+    pull_policy: never
+    image: postgres:18-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+    user: postgres
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 1
+    pids_limit: 32
+    mem_limit: 256m
+    logging: *bounded-logging
+    volumes:
+      - media:/source:ro
+      - ./sql:/config:ro
+    secrets: [backup_password, postgres_ca]
+    environment:
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /run/secrets/postgres_ca
+      PGCONNECT_TIMEOUT: "5"
+    entrypoint: [sh, /config/backup.sh]
+    command: [plan]
+  postgres-suite-v3:
+    <<: *pg
+    profiles: [suite]
+    networks: [suite]
+    volumes: ["suitepg:/var/lib/postgresql", "./suite-sql:/config:ro"]
+    secrets:
+      - {source: suite_bootstrap, target: bootstrap_password}
+      - {source: suite_pg_cert, target: pg_cert}
+      - {source: suite_pg_key, target: pg_key}
+    environment:
+      POSTGRES_DB: ishchi_marketplace_sprint1_rehearsal_v3
+      POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=peer
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -d, ishchi_marketplace_sprint1_rehearsal_v3]
+  redis-suite-v3:
+    <<: *redis
+    profiles: [suite]
+    networks: [suite]
+    volumes: ["suiteredis:/data", "./redis/redis.conf.example:/etc/redis/redis.conf:ro"]
+    secrets:
+      - {source: suite_redis_cert, target: redis.crt}
+      - {source: suite_redis_key, target: redis.key}
+      - {source: suite_ca, target: redis-ca.pem}
+      - {source: suite_acl, target: redis_acl}
+    healthcheck:
+      test: [CMD-SHELL, 'redis-cli --tls --cacert /run/secrets/redis-ca.pem -h redis-suite-v3 ping 2>&1 | grep -q NOAUTH']
+  pg-tests: &tests
+    profiles: [suite]
+    image: ${SUITE_IMAGE:?Select reviewed suite image}
+    pull_policy: never
+    user: "10001:10001"
+    networks: [suite]
+    read_only: true
+    tmpfs: ["/tmp:rw,size=128m,mode=1777", "/app/.local:rw,size=64m,uid=10001,gid=10001"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 2
+    mem_limit: 512m
+    pids_limit: 128
+    logging: *bounded-logging
+    command: [python, suite.py, pg]
+    secrets:
+      - suite_ca
+      - {source: suite_pg_password, target: suite_password}
+      - {source: suite_pg_ticket, target: suite_ticket}
+  redis-tests:
+    <<: *tests
+    command: [python, suite.py, redis]
+    secrets:
+      - suite_ca
+      - {source: suite_redis_password, target: suite_password}
+      - {source: suite_redis_ticket, target: suite_ticket}
+  postgres-restore-v3:
+    <<: *pg
+    profiles: [restore]
+    networks: [restore]
+    volumes: ["restorepg:/var/lib/postgresql", "./restore-sql:/config:ro"]
+    secrets:
+      - {source: restore_bootstrap, target: bootstrap_password}
+      - {source: restore_cert, target: pg_cert}
+      - {source: restore_key, target: pg_key}
+    environment:
+      POSTGRES_DB: ishchi_marketplace_restore_rehearsal_v3
+      POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=peer
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres, -d, ishchi_marketplace_restore_rehearsal_v3]
+
+networks:
+  suite: {internal: true}
+  restore: {internal: true}
+  ingress:
+    driver: bridge
+  default:
+    driver: bridge
+    internal: true
+volumes:
+  suitepg:
+  suiteredis:
+  restorepg:
+  pgdata:
+  redisdata:
+  media:
+  static:
+secrets:
+  origin_ca: {file: "D:/ISHCHI/rehearsal-v3/secrets/origin-ca.pem"}
+  postgres_ca:
+    file: D:/ISHCHI/rehearsal-v3/secrets/postgres-ca.pem
+  redis_ca:
+    file: D:/ISHCHI/rehearsal-v3/secrets/redis-ca.pem
+  tls_certificate:
+    file: D:/ISHCHI/rehearsal-v3/secrets/tls.crt
+  tls_key:
+    file: D:/ISHCHI/rehearsal-v3/secrets/tls.key
+  django: {file: "D:/ISHCHI/rehearsal-v3/secrets/django"}
+  bootstrap_password: {file: "D:/ISHCHI/rehearsal-v3/secrets/bootstrap_password"}
+  pg_cert: {file: "D:/ISHCHI/rehearsal-v3/secrets/postgres.crt"}
+  pg_key: {file: "D:/ISHCHI/rehearsal-v3/secrets/postgres.key"}
+  redis_cert: {file: "D:/ISHCHI/rehearsal-v3/secrets/redis.crt"}
+  redis_key: {file: "D:/ISHCHI/rehearsal-v3/secrets/redis.key"}
+  redis_acl: {file: "D:/ISHCHI/rehearsal-v3/secrets/users.acl"}
+  runtime_password: {file: "D:/ISHCHI/rehearsal-v3/secrets/runtime_password"}
+  migration_password: {file: "D:/ISHCHI/rehearsal-v3/secrets/migration_password"}
+  redis_password: {file: "D:/ISHCHI/rehearsal-v3/secrets/redis_password"}
+  connector_config: {file: "D:/ISHCHI/rehearsal-v3/secrets/connector.conf"}
+  backup_password: {file: "D:/ISHCHI/rehearsal-v3/secrets/backup_password"}
+  suite_ca: {file: "D:/ISHCHI/rehearsal-v3/secrets/suite_ca"}
+  suite_bootstrap: {file: "D:/ISHCHI/rehearsal-v3/secrets/suite_bootstrap"}
+  suite_pg_cert: {file: "D:/ISHCHI/rehearsal-v3/secrets/suite_pg_cert"}
+  suite_pg_key: {file: "D:/ISHCHI/rehearsal-v3/secrets/suite_pg_key"}
+  suite_redis_cert: {file: "D:/ISHCHI/rehearsal-v3/secrets/suite_redis_cert"}
+  suite_redis_key: {file: "D:/ISHCHI/rehearsal-v3/secrets/suite_redis_key"}
+  suite_acl: {file: "D:/ISHCHI/rehearsal-v3/secrets/suite_acl"}
+  suite_pg_password: {file: "D:/ISHCHI/rehearsal-v3/secrets/suite_pg_password"}
+  suite_pg_ticket: {file: "D:/ISHCHI/rehearsal-v3/secrets/suite_pg_ticket"}
+  suite_redis_password: {file: "D:/ISHCHI/rehearsal-v3/secrets/suite_redis_password"}
+  suite_redis_ticket: {file: "D:/ISHCHI/rehearsal-v3/secrets/suite_redis_ticket"}
+  restore_bootstrap: {file: "D:/ISHCHI/rehearsal-v3/secrets/restore_bootstrap"}
+  restore_cert: {file: "D:/ISHCHI/rehearsal-v3/secrets/restore_cert"}
+  restore_key: {file: "D:/ISHCHI/rehearsal-v3/secrets/restore_key"}

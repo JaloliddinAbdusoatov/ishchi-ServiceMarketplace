@@ -1,4 +1,5 @@
 from django.urls import path
+from apps.orders.assignment_views import AssignmentActionView, MyAssignmentListView, OrderAssignmentListView
 from apps.orders.views import (
     OrderCancelView,
     OrderCloseView,
@@ -13,6 +14,9 @@ from apps.orders.views import (
 )
 
 urlpatterns = [
+    path("assignments/mine/", MyAssignmentListView.as_view(), name="assignments-mine"),
+    path("<uuid:order_id>/assignments/", OrderAssignmentListView.as_view(), name="assignments-list"),
+    path("<uuid:order_id>/assignments/<int:assignment_id>/transition/", AssignmentActionView.as_view(), name="assignments-transition"),
     path("", ServiceOrderListCreateView.as_view(), name="orders-list-create"),
     path("<uuid:order_id>/", ServiceOrderDetailView.as_view(), name="orders-detail"),
     path("<uuid:order_id>/publish/", OrderPublishView.as_view(), name="orders-publish"),

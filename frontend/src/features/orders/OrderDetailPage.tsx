@@ -29,6 +29,7 @@ import { applicationsApi, chatApi, ordersApi, reviewsApi } from "@/services/api"
 import { extractApiErrorMessage, formatCurrencyUZS, formatDate } from "@/lib/utils";
 import { OrderImagePreview } from "@/components/shared/OrderImagePreview";
 import { useAuthStore } from "@/stores/authStore";
+import { AssignmentPanel } from "@/features/orders/AssignmentPanel";
 
 export function OrderDetailPage() {
   const { id = "" } = useParams();
@@ -51,6 +52,7 @@ export function OrderDetailPage() {
 
   const order = orderQuery.data;
   const isOwner = Boolean(user && order && user.id === order.employer_user_id);
+  const hasCompletedWork = order?.status === "COMPLETED" || order?.team?.some(worker => worker.assignment_status === "COMPLETED");
 
   // Fetch relevant applications if authenticated (employer sees order applicants; worker sees own application)
   const appsQuery = useQuery({
@@ -63,13 +65,13 @@ export function OrderDetailPage() {
   const reviewEligibilityQuery = useQuery({
     queryKey: ["review-eligibility", id],
     queryFn: () => reviewsApi.eligibility(id),
-    enabled: Boolean(user && order && order.status === "COMPLETED"),
+    enabled: Boolean(user && order && hasCompletedWork),
   });
 
   const orderReviewsQuery = useQuery({
     queryKey: ["reviews", "order", id],
     queryFn: () => reviewsApi.list({ order: id }),
-    enabled: Boolean(order && order.status === "COMPLETED"),
+    enabled: Boolean(order && hasCompletedWork),
   });
 
   const myApplication = (appsQuery.data?.results || []).find(
@@ -187,11 +189,12 @@ export function OrderDetailPage() {
   }
 
   const canWorkerChat =
-    Boolean(myApplication && ["PENDING", "ACCEPTED"].includes(myApplication.status));
+    Boolean(myApplication && ["PENDING", "ACCEPTED"].includes(myApplication.status)) &&
+    !order.team?.some(worker => worker.user_id === user?.id && worker.assignment_status === "CANCELLED");
 
   return (
     <div className="container py-8 space-y-6">
-      <Card className="p-6">
+      <Card className="border-t-4 border-t-primary p-5 sm:p-7">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -199,7 +202,7 @@ export function OrderDetailPage() {
               <StatusBadge status={order.status} showIcon />
               <Badge variant="outline" className="gap-1">
                 <CreditCard className="h-3 w-3" />
-                Payment: {order.payment_status}
+                {t("payments.disabledBanner")}
               </Badge>
             </div>
             <h1 className="text-2xl font-bold">{order.title}</h1>
@@ -225,10 +228,10 @@ export function OrderDetailPage() {
               {formatCurrencyUZS(order.budget)}
             </div>
             <span className="text-xs text-muted-foreground">
-              {t(`statuses.${order.budget_type}`, order.budget_type)} • {order.employer_name}
+              {t(`statuses.${order.budget_type}`, order.budget_type)} вЂў {order.employer_name}
             </span>
             <div className="flex flex-wrap gap-2 pt-1">
-              {!isOwner && user?.is_worker && canWorkerChat && (
+              {((!isOwner && user?.is_worker && canWorkerChat) || (order.direct_recipient && order.team?.some(w => w.assignment_status !== "CANCELLED" && (isOwner || w.user_id === user?.id)))) && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -278,8 +281,10 @@ export function OrderDetailPage() {
             </CardContent>
           </Card>
 
+          {(isOwner || order.team?.some(worker => worker.user_id === user?.id)) &&
+            <AssignmentPanel orderId={id} owner={isOwner} />}
           {/* Employer Management Controls + Applicants List */}
-          {isOwner && (
+          {isOwner && !order.direct_recipient && (
             <Card>
               <CardHeader>
                 <CardTitle>{t("employer.dashboardTitle")}</CardTitle>
@@ -305,7 +310,8 @@ export function OrderDetailPage() {
                       {t("employer.pauseBtn")}
                     </Button>
                   )}
-                  {(order.status === "IN_PROGRESS" || (order.status === "PUBLISHED" && (order.hired_worker_count ?? 0) > 0)) && (
+                  {(order.status === "IN_PROGRESS" || (["PUBLISHED", "PAUSED"].includes(order.status) && (order.hired_worker_count ?? 0) > 0)) &&
+                    (order.team || []).filter(worker => !["COMPLETED", "CANCELLED"].includes(worker.assignment_status || "ASSIGNED")).length <= 1 && (
                     <Button
                       size="sm"
                       variant="success"
@@ -379,7 +385,7 @@ export function OrderDetailPage() {
                           </div>
 
                           <div className="flex flex-wrap gap-2">
-                            {["PENDING", "ACCEPTED"].includes(app.status) && (
+                            {["PENDING", "ACCEPTED"].includes(app.status) && !order.team?.some(worker => worker.id === app.worker && worker.assignment_status === "CANCELLED") && (
                               <Button
                                 size="sm"
                                 variant="outline"
@@ -422,7 +428,7 @@ export function OrderDetailPage() {
           )}
 
           {/* Reviews & Backend-confirmed Review Form */}
-          {order.status === "COMPLETED" && (
+          {(order.status === "COMPLETED" || reviewEligibilityQuery.data?.eligible || (orderReviewsQuery.data?.count ?? 0) > 0) && (
             <Card>
               <CardHeader>
                 <CardTitle>{t("reviews.title")}</CardTitle>
@@ -439,7 +445,7 @@ export function OrderDetailPage() {
                     <h4 className="font-semibold text-sm">{t("reviews.leaveReviewTitle")}</h4>
                     {reviewEligibilityQuery.data?.reviewee_name && <p>{reviewEligibilityQuery.data.reviewee_name}</p>}
                     <div className="space-y-1.5">
-                      <Label htmlFor="rev-rating">{t("reviews.ratingLabel")} (1–5)</Label>
+                      <Label htmlFor="rev-rating">{t("reviews.ratingLabel")} (1вЂ“5)</Label>
                       <div className="flex items-center gap-2">
                         {[1, 2, 3, 4, 5].map((star) => (
                           <button
@@ -485,7 +491,7 @@ export function OrderDetailPage() {
                       <div key={r.id} className="rounded-xl border p-4">
                         <div className="flex justify-between">
                           <span className="font-semibold text-sm">
-                            {r.reviewer_name} → {r.reviewee_name}
+                            {r.reviewer_name} в†’ {r.reviewee_name}
                           </span>
                           <span className="inline-flex items-center gap-1 text-sm font-semibold text-amber-500">
                             <Star className="h-4 w-4 fill-amber-400" />
@@ -514,7 +520,7 @@ export function OrderDetailPage() {
             </Card>
           ) : (
             user.is_worker &&
-            !isOwner && (
+            !isOwner && !order.direct_recipient && (
               <Card className="p-5 space-y-4">
                 <h3 className="font-semibold">{t("marketplace.applyNow")}</h3>
 
@@ -592,10 +598,13 @@ export function OrderDetailPage() {
             )
           )}
 
-          {(order.team?.length ?? 0) > 0 && (
+          {((order.team?.length ?? 0) > 0 || (order.capacity != null && order.hired_worker_count != null)) && (
             <Card className="p-5 space-y-2">
-              <p>{t("employer.capacityLabel", { defaultValue: "Hired workers" })}: {order.hired_worker_count}/{order.capacity}</p>
-              {order.team?.map((worker) => <Link key={worker.id} className="block text-primary" to={`/workers/${worker.id}`}>{worker.name}</Link>)}
+              {order.capacity != null && order.hired_worker_count != null && <div>
+                <p className="text-sm font-medium">{t("assignments.capacity", { hired: order.hired_worker_count, total: order.capacity })}</p>
+                <progress className="mt-2 h-2 w-full accent-primary" aria-label={t("assignments.title")} value={order.hired_worker_count} max={order.capacity} />
+              </div>}
+              {order.team?.map((worker) => <div key={worker.id} className="flex flex-wrap justify-between gap-2"><Link className="text-primary" to={`/workers/${worker.id}`}>{worker.name}</Link>{worker.assignment_status && <span>{t(`assignments.states.${worker.assignment_status}`)}</span>}</div>)}
             </Card>
           )}
           {!order.team?.length && order.assigned_worker_name && (

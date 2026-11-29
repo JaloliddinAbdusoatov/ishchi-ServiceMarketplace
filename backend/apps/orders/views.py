@@ -59,10 +59,12 @@ class ServiceOrderListCreateView(generics.ListCreateAPIView):
             return qs.filter(employer=user.employer_profile)
 
         if assigned and user.is_worker and hasattr(user, "worker_profile"):
-            return qs.filter(Q(assigned_worker=user.worker_profile) | Q(assigned_workers=user.worker_profile)).distinct()
+            from apps.orders.models import WorkerAssignment
+            eligible = WorkerAssignment.objects.filter(worker=user.worker_profile).exclude(status="CANCELLED").values("order_id")
+            return qs.filter(pk__in=eligible)
 
         if user.is_authenticated and getattr(user, "is_admin_user", False):
-            return qs
+            return qs.filter(direct_recipient__isnull=True)
 
         return qs.filter(status=OrderStatus.PUBLISHED, employer__user__is_active=True, employer__user__account_status="ACTIVE", employer__user__is_anonymized=False)
 
@@ -107,15 +109,22 @@ class ServiceOrderDetailView(APIView):
             id=order_id,
         )
         user = request.user
+        if order.direct_recipient_id:
+            if user.is_authenticated and (order.employer.user_id == user.pk or
+                    (order.direct_recipient.user_id == user.pk and not order.assignments.filter(status="CANCELLED").exists())):
+                return order
+            raise Http404
         if order.status == OrderStatus.PUBLISHED and order.employer.user.is_active and order.employer.user.account_status == "ACTIVE" and not order.employer.user.is_anonymized:
             return order
         if not user.is_authenticated:
             raise NotAuthenticated("Authentication required to view non-published orders.")
         is_owner = str(order.employer.user_id) == str(user.id)
-        is_assigned = any(str(worker.user_id) == str(user.id) for worker in order.get_hired_workers())
+        is_assigned = order.assignments.filter(worker__user=user).exclude(status="CANCELLED").exists()
         is_admin = getattr(user, "is_admin_user", False)
-        if order.status in (OrderStatus.DRAFT, OrderStatus.PAUSED) and not (is_owner or is_admin):
+        if order.status in (OrderStatus.DRAFT, OrderStatus.PAUSED) and not (is_owner or is_admin or is_assigned):
             raise ForbiddenActionError("You do not have access to this draft/paused order.")
+        if not (is_owner or is_admin) and order.assignments.filter(worker__user=user, status="CANCELLED").exists():
+            raise ForbiddenActionError("Cancelled assignment does not grant private order access.")
         if not (is_owner or is_assigned or is_admin):
             # Allow applicants who applied to this order to view its detail
             has_applied = hasattr(user, "worker_profile") and order.applications.filter(worker=user.worker_profile).exists()

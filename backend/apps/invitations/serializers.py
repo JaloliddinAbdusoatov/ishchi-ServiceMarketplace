@@ -2,7 +2,26 @@ from rest_framework import serializers
 from apps.invitations.models import OrderInvitation
 
 
+from apps.orders.serializers import ServiceOrderCreateSerializer
+
+
+class DirectServiceRequestSerializer(ServiceOrderCreateSerializer):
+    request_id = serializers.UUIDField(required=False)
+
+    class Meta(ServiceOrderCreateSerializer.Meta):
+        fields = [field for field in ServiceOrderCreateSerializer.Meta.fields if field not in ("status", "capacity")] + ["request_id"]
+
+    # Remove the inherited explicit fields from this independent request contract.
+    capacity = None
+    status = None
+
+
 class OrderInvitationSerializer(serializers.ModelSerializer):
+    is_direct = serializers.SerializerMethodField()
+
+    def get_is_direct(self, invitation):
+        return invitation.order.direct_recipient_id is not None
+
     order_title = serializers.CharField(source="order.title", read_only=True)
     employer_name = serializers.CharField(source="employer.full_name", read_only=True)
     worker_name = serializers.CharField(source="worker.full_name", read_only=True)
@@ -13,6 +32,7 @@ class OrderInvitationSerializer(serializers.ModelSerializer):
             "id",
             "order",
             "order_title",
+            "is_direct",
             "employer",
             "employer_name",
             "worker",

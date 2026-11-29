@@ -19,12 +19,14 @@ import time
 import urllib.request
 import yaml
 
+from ishchi_paths import LOCAL_BACKUPS_TARGET, LOCAL_RESTORE_SANDBOX_TARGET
+
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = Path(r"C:\Users\user\.codex\ishchi-local-private")
 RECOVERY = PRIVATE / "recovery"
 TOOLS = PRIVATE / "tools/age-v1.3.2"
-BACKUPS = Path(r"D:\Ishchi-backups")
-SANDBOX = Path(r"D:\Ishchi-restore-sandbox")
+BACKUPS = LOCAL_BACKUPS_TARGET
+SANDBOX = LOCAL_RESTORE_SANDBOX_TARGET
 DC = ["docker", "--context", "desktop-linux", "compose", "--env-file", "deploy/.env.local", "-f", "deploy/compose.local.yml", "--profile", "work"]
 RESTORE = dict(host="127.0.0.1", port="55434", dbname="ishchi_marketplace_restore_local", user="ishchi_local_restore")
 

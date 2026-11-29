@@ -6,7 +6,8 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
+    if: github.ref == 'refs/heads/main'
     # Owner must configure required reviewers. This cue alone is not infrastructure authorization.
     environment: release-review
     steps:
@@ -20,7 +21,25 @@ jobs:
       - name: Collect integration tests without fixtures, sockets or services
         working-directory: backend
         run: python -m pytest pgtests redistests --ds=config.settings.testing --collect-only -q
-      - name: Record the release boundary
+      - run: python -m pytest backend/tests --ds=config.settings.testing -q
+        env:
+          PYTHONPATH: backend
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - working-directory: frontend
+        run: npm ci && npm test && npm run build && npm audit --audit-level=moderate
+      - run: |
+          python -m pip install pip-audit==2.10.1
+          python -m pip_audit --strict --disable-pip --no-deps -r backend/requirements-production.lock
+          docker compose --env-file deploy/.env.example -f deploy/compose.production.yml --profile operator config --quiet
+      - name: Build reviewed source with provenance on hosted runner
         run: |
-          printf '%s\n' 'Preparation only. PostgreSQL/Redis execution and deployment remain BLOCKED.' >> "$GITHUB_STEP_SUMMARY"
-          printf '%s\n' 'No credentials, authorization records, migrations or remote executor are supplied.' >> "$GITHUB_STEP_SUMMARY"
+          docker buildx create --driver docker-container --use
+          for service in backend frontend postgres redis; do
+            context="deploy/production-images"
+            case "$service" in backend|frontend) context="$service";; esac
+            docker buildx build -f "deploy/production-images/${service}.Dockerfile" --provenance=mode=max --sbom=true -t "ishchi-${service}:${GITHUB_SHA}" --output "type=oci,dest=${RUNNER_TEMP}/${service}.tar" "$context"
+            sha256sum "${RUNNER_TEMP}/${service}.tar" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - run: echo 'Review builds only. Owner verifies published manifest digests, backup evidence and separate signed migration approval on the laptop.' >> "$GITHUB_STEP_SUMMARY"

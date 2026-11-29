@@ -30,7 +30,7 @@ export function WorkerCard({
         : t(`statuses.${worker.pricing_type}`, worker.pricing_type);
 
   return (
-    <Card className="group flex flex-col justify-between p-5 transition-all hover:border-primary/40 hover:shadow-md">
+    <Card className="group flex flex-col justify-between p-5 transition-colors hover:border-primary/40 hover:shadow-md">
       <div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -44,15 +44,16 @@ export function WorkerCard({
                 {worker.is_verified && (
                   <ShieldCheck
                     className="h-4 w-4 text-emerald-600 shrink-0"
-                    aria-label={t("statuses.VERIFIED")}
+                    aria-pressed={isFavorite}
+              aria-label={t("statuses.VERIFIED")}
                   />
                 )}
               </Link>
-              <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400">
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                {worker.review_count > 0 && <span className="inline-flex items-center gap-1 font-medium text-amber-800 dark:text-amber-400">
                   <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                   {Number(worker.rating_avg || 0).toFixed(1)}
-                </span>
+                </span>}
                 <span>({t("marketplace.reviewsCount", { count: worker.review_count })})</span>
                 <span>•</span>
                 <span>{t("marketplace.yearsExp", { years: worker.experience_years })}</span>
@@ -67,7 +68,7 @@ export function WorkerCard({
               aria-label={
                 isFavorite ? t("marketplace.removeFavorite") : t("marketplace.addFavorite")
               }
-              className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-red-500 transition-colors"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-red-500 transition-colors"
             >
               <Heart className={`h-4 w-4 ${isFavorite ? "fill-red-500 text-red-500" : ""}`} />
             </button>
@@ -91,7 +92,7 @@ export function WorkerCard({
             {worker.skills.slice(0, 4).map((skill) => (
               <span
                 key={skill}
-                className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+                className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
               >
                 {skill}
               </span>
@@ -100,13 +101,13 @@ export function WorkerCard({
         )}
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-y-2 gap-2 border-t pt-3">
         <div>
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
             <MapPin className="h-3.5 w-3.5 text-primary/70" />
             {worker.location || "—"}
           </span>
-          <p className="text-sm font-bold text-foreground">{priceDisplay}</p>
+          <p className="text-lg font-bold tabular-nums text-foreground">{priceDisplay}</p>
         </div>
         <div className="flex items-center gap-2">
           {actionSlot}

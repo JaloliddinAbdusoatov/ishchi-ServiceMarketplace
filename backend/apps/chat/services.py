@@ -20,7 +20,11 @@ class ChatService:
             worker=worker,
             status__in=[ApplicationStatus.PENDING, ApplicationStatus.ACCEPTED],
         ).exists()
-        if not has_valid_app or not worker.user.is_active or worker.user.is_anonymized or worker.user.account_status != AccountStatus.ACTIVE:
+        if order.direct_recipient_id:
+            has_valid_app = order.direct_recipient_id == worker.pk and order.assignments.filter(worker=worker).exists()
+        from apps.orders.models import AssignmentStatus
+        cancelled = order.assignments.filter(worker=worker, status=AssignmentStatus.CANCELLED).exists()
+        if cancelled or not has_valid_app or not worker.user.is_active or worker.user.is_anonymized or worker.user.account_status != AccountStatus.ACTIVE:
             raise ForbiddenActionError(
                 "Only a worker who has submitted an application to this order may access its chat.",
                 code="chat_application_required",
@@ -51,6 +55,8 @@ class ChatService:
         is_employer = str(order.employer.user_id) == str(user.id)
         if is_employer:
             target_worker_id = worker_id or order.assigned_worker_id
+            if not worker_id and order.assignments.filter(worker_id=target_worker_id, status="CANCELLED").exists():
+                target_worker_id = order.assignments.exclude(status="CANCELLED").order_by("pk").values_list("worker_id", flat=True).first()
             if not target_worker_id:
                 raise BusinessRuleViolation(
                     "worker_id is required when employer starts a conversation on an unassigned order.",

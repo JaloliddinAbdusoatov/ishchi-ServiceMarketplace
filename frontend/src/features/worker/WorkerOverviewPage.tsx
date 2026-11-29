@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { dashboardApi } from "@/services/api";
+import { MyAssignments } from "@/features/orders/AssignmentPanel";
 
 export function WorkerOverviewPage() {
   const { t } = useTranslation();
@@ -30,7 +31,7 @@ export function WorkerOverviewPage() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-24" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-28" />
           ))}
@@ -55,14 +56,13 @@ export function WorkerOverviewPage() {
           </div>
         </div>
 
-        <Link to="/marketplace?tab=orders">
-          <Button className="gap-2">
+        <Button asChild className="gap-2"><Link to="/marketplace?tab=orders">
             <Search className="h-4 w-4" />
             {t("nav.browseOrders")}
-          </Button>
-        </Link>
+          </Link></Button>
       </div>
 
+      <MyAssignments />
       {!stats.is_verified && (
         <Card className="border-blue-200 bg-blue-50/50 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -76,16 +76,15 @@ export function WorkerOverviewPage() {
                     : t("worker.verificationBannerUnverified")}
               </p>
             </div>
-            <Link to="/worker/profile" className="shrink-0">
-              <Button size="sm" variant="outline" className="bg-card">
+            <Button asChild size="sm" variant="outline" className="shrink-0 bg-card"><Link to="/worker/profile">
                 {t("nav.profile")}
-              </Button>
-            </Link>
+              </Link></Button>
           </div>
         </Card>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
             label: t("landing.statsCompleted"),
@@ -143,11 +142,9 @@ export function WorkerOverviewPage() {
               </div>
             ))}
             <div className="pt-2">
-              <Link to="/worker/applications">
-                <Button variant="outline" size="sm" className="w-full">
+              <Button asChild variant="outline" size="sm" className="w-full"><Link to="/worker/applications">
                   {t("common.viewAll")}
-                </Button>
-              </Link>
+                </Link></Button>
             </div>
           </CardContent>
         </Card>
@@ -164,21 +161,15 @@ export function WorkerOverviewPage() {
               {t("notifications.unreadCount", { count: stats.unread_notifications })}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Link to="/notifications">
-                <Button variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm"><Link to="/notifications">
                   {t("notifications.title")}
-                </Button>
-              </Link>
-              <Link to="/worker/invitations">
-                <Button variant="outline" size="sm">
+                </Link></Button>
+              <Button asChild variant="outline" size="sm"><Link to="/worker/invitations">
                   {t("nav.invitations")}
-                </Button>
-              </Link>
-              <Link to="/worker/categories">
-                <Button variant="outline" size="sm">
+                </Link></Button>
+              <Button asChild variant="outline" size="sm"><Link to="/worker/categories">
                   {t("nav.categories")}
-                </Button>
-              </Link>
+                </Link></Button>
             </div>
           </CardContent>
         </Card>

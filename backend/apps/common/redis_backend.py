@@ -28,13 +28,16 @@ def redis_target(url, *, allow_local=False):
 
 def authorize_redis(url, operation="cache"):
     if getattr(settings, "IS_PRODUCTION", False):
-        raise ImproperlyConfigured(
-            "Production Redis access is blocked: local attestations cannot grant owner authority. "
-            "A separately reviewed deployment authorization mechanism is required."
-        )
+        from .production_authorization import authorize as verify
+        if getattr(settings, "PRODUCTION_PURPOSE", "") != "runtime":
+            raise ImproperlyConfigured("Production Redis access is blocked: local attestations cannot grant owner authority.")
+        verify("redis", redis_target(url), operation, "runtime")
+        return
     try:
         kind = getattr(settings, "LOCAL_TARGET_KIND", "")
         target = redis_target(url, allow_local=bool(kind))
+        if target["host"] == "redis-production" or target["user"] == "ishchi_prod_cache":
+            raise ImproperlyConfigured("Production Redis identities require production settings.")
         if kind:
             from .local_targets import validate_local_redis
             validate_local_redis(target, kind)
@@ -61,6 +64,11 @@ class RedisCache(DjangoRedisCache):
             server = self._server
         authorize_redis(server)
         return super().client
+
+    def lock(self, *args, **kwargs):
+        if getattr(settings, "IS_PRODUCTION", False):
+            authorize_redis(self._server, "lock")
+        return super().lock(*args, **kwargs)
 
     def close(self, **kwargs):
         # Closing existing clients needs no new authorization or connection.

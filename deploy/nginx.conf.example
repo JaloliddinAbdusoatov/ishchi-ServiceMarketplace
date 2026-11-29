@@ -1,6 +1,7 @@
-# Full configuration. Replace example.uz only in an authorized host release.
+# Full configuration. Replace emotionflow.uz only in an authorized host release.
 pid /tmp/nginx.pid;
-error_log /dev/stderr warn;
+# Nginx diagnostics can include the private connector Host. Use sanitized access events.
+error_log /dev/null emerg;
 worker_processes auto;
 events { worker_connections 512; }
 http {
@@ -19,35 +20,41 @@ http {
     client_header_timeout 15s;
     keepalive_timeout 30s;
     send_timeout 30s;
+    map_hash_bucket_size 128;
+    include /run/secrets/connector_config;
     limit_req_zone $binary_remote_addr zone=ishchi_auth:10m rate=10r/m;
     limit_req_status 429;
     proxy_connect_timeout 3s;
     proxy_read_timeout 60s;
     proxy_send_timeout 60s;
     # WSGI listens only on shared gateway/backend loopback.
-    proxy_set_header Host $host;
+    proxy_set_header Host emotionflow.uz;
+    proxy_set_header CF-Connecting-IP "";
+    proxy_set_header Forwarded "";
     proxy_set_header X-Forwarded-Proto https;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For "";
     proxy_set_header X-Request-ID $request_id;
     proxy_hide_header X-Request-ID;
     server {
-        listen 8080;
-        server_name example.uz;
+        listen 127.0.0.1:8080;
+        server_name emotionflow.uz;
         location = /healthz { access_log off; return 200 "ok\n"; }
-        location / { return 308 https://example.uz$request_uri; }
+        location / { return 308 https://emotionflow.uz$request_uri; }
     }
     server {
         listen 8443 ssl;
-        server_name example.uz;
-        if ($host != example.uz) { return 444; }
+        absolute_redirect off;
+        server_name emotionflow.uz;
+        if ($remote_addr = $realip_remote_addr) { return 444; }
+        if ($connector_authorized = 0) { return 444; }
         ssl_certificate /run/secrets/tls_certificate;
         ssl_certificate_key /run/secrets/tls_key;
         ssl_protocols TLSv1.2 TLSv1.3;
         ssl_session_cache shared:TLS:10m;
         ssl_session_tickets off;
         root /usr/share/nginx/html;
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
         add_header X-Content-Type-Options nosniff always;
         add_header X-Frame-Options DENY always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;

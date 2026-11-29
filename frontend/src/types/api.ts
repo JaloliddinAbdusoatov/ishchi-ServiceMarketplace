@@ -182,7 +182,24 @@ export interface OrderImage {
   created_at: string;
 }
 
+export interface WorkerAssignment {
+  id: number;
+  order: string;
+  order_title: string;
+  worker: string;
+  worker_name: string;
+  status: "ASSIGNED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+  created_at: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
+  cancellation_reason: string;
+  legacy_import: boolean;
+  history: Array<{id:string; actor:string|null; from_status:string; to_status:WorkerAssignment["status"]; reason:string; created_at:string}>;
+}
+
 export interface ServiceOrder {
+  direct_recipient?: string | null;
   id: string;
   employer: string;
   employer_user_id: string;
@@ -194,7 +211,7 @@ export interface ServiceOrder {
   assigned_worker_name: string | null;
   capacity?: number;
   hired_worker_count?: number;
-  team?: Array<{ id: string; user_id: string; name: string }>;
+  team?: Array<{ id: string; user_id: string; name: string; assignment_status?: WorkerAssignment["status"] }>;
   title: string;
   description: string;
   budget: string;
@@ -234,6 +251,7 @@ export interface OrderApplication {
 }
 
 export interface OrderInvitation {
+  is_direct?: boolean;
   id: string;
   order: string;
   order_title: string;

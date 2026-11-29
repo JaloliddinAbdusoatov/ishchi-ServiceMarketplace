@@ -20,7 +20,7 @@ export function EmployerOverviewPage() {
   if (statsQuery.isLoading) {
     return (
       <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-28" />
           ))}
@@ -40,35 +40,37 @@ export function EmployerOverviewPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{t("employer.dashboardTitle")}</h1>
-        <Link to="/employer/orders/new">
-          <Button className="gap-2">
+        <Button asChild className="gap-2"><Link to="/employer/orders/new">
             <PlusCircle className="h-4 w-4" />
             {t("nav.createOrder")}
-          </Button>
-        </Link>
+          </Link></Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
+            to: "/employer/orders",
             label: t("employer.totalOrdersStat"),
             value: stats.total_orders,
             icon: FolderKanban,
             color: "text-primary",
           },
           {
+            to: "/employer/applications",
             label: t("employer.pendingAppsStat"),
             value: stats.pending_applications_received,
             icon: FileText,
             color: "text-amber-600",
           },
           {
+            to: "/employer/invitations",
             label: t("employer.pendingInvsStat"),
             value: stats.pending_invitations_sent,
             icon: Mail,
             color: "text-indigo-600",
           },
           {
+            to: "/employer/reviews",
             label: t("employer.employerRatingStat"),
             value: `${Number(stats.rating_avg || 0).toFixed(1)} (${stats.review_count})`,
             icon: Star,
@@ -77,7 +79,7 @@ export function EmployerOverviewPage() {
         ].map((card) => {
           const Icon = card.icon;
           return (
-            <Card key={card.label} className="p-5 flex items-center justify-between">
+            <Link key={card.to} to={card.to} className="flex items-center justify-between gap-2 rounded-xl border bg-card p-4 shadow-sm hover:border-primary">
               <div>
                 <p className="text-xs text-muted-foreground">{card.label}</p>
                 <p className="mt-1 text-2xl font-bold">{card.value}</p>
@@ -85,7 +87,7 @@ export function EmployerOverviewPage() {
               <div className={`rounded-xl bg-muted p-3 ${card.color}`}>
                 <Icon className="h-5 w-5" />
               </div>
-            </Card>
+            </Link>
           );
         })}
       </div>

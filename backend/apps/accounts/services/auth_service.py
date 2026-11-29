@@ -354,7 +354,7 @@ class AuthService:
         # Partially staffed teams are active even while remaining slots are advertised.
         has_in_progress = ServiceOrder.objects.filter(
             Q(employer__user=locked_user, status=OrderStatus.IN_PROGRESS)
-            | (Q(assigned_worker__user=locked_user) | Q(assigned_workers__user=locked_user))
+            | Q(assignments__worker__user=locked_user, assignments__status__in=["ASSIGNED", "IN_PROGRESS"])
             & Q(status__in=[OrderStatus.PUBLISHED, OrderStatus.PAUSED, OrderStatus.IN_PROGRESS]),
         ).exists()
         if has_in_progress:
@@ -409,6 +409,7 @@ class AuthService:
         # Withdraw pending worker applications, cancel pending invitations, scrub worker PII
         if hasattr(locked_user, "worker_profile"):
             wp = locked_user.worker_profile
+            ServiceOrder.objects.filter(direct_recipient=wp, status=OrderStatus.DRAFT).update(status=OrderStatus.CANCELLED, updated_at=now)
             OrderApplication.objects.filter(
                 worker=wp,
                 status=ApplicationStatus.PENDING,
@@ -449,13 +450,28 @@ class AuthService:
         locked_user.is_anonymized = True
         locked_user.anonymized_at = now
         locked_user.token_version += 1
-        locked_user.save()
+        locked_user.save(
+            update_fields=[
+                "phone_number",
+                "email",
+                "full_name",
+                "password",
+                "is_active",
+                "is_phone_verified",
+                "account_status",
+                "is_anonymized",
+                "anonymized_at",
+                "token_version",
+                "updated_at",
+            ]
+        )
 
         _blacklist_all_user_tokens(locked_user)
 
         audit = AccountDeletionAudit.objects.create(
             user_id=locked_user.id,
             phone_hash=phone_hash,
+            erased_media_keys=sorted(set(erased_media)),
             role=locked_user.role,
             reason="",  # Free text can reintroduce erased PII or credentials.
             performed_by_id=(performed_by.id if performed_by else locked_user.id),

@@ -1,0 +1,24 @@
+services:
+  postgres-drill:
+    profiles: [restore]
+    image: ${POSTGRES_IMAGE:?Select signed PostgreSQL digest}
+    user: postgres
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+    mem_limit: 1g
+    tmpfs: ["/tmp:rw,noexec,nosuid,mode=1777,size=16m", "/var/run/postgresql:rw,uid=70,gid=70,size=8m"]
+    environment:
+      POSTGRES_DB: ishchi_marketplace_restore_drill
+      POSTGRES_PASSWORD_FILE: /run/secrets/drill-bootstrap
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=peer
+    command: ["postgres", "-c", "listen_addresses="]
+    secrets: [drill-bootstrap]
+    volumes: ["drillpg:/var/lib/postgresql"]
+volumes:
+  drillpg:
+secrets:
+  drill-bootstrap:
+    file: ${DEPLOY_SECRETS_DIR:?}/drill-bootstrap

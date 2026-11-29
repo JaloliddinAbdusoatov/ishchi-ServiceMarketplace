@@ -10,10 +10,14 @@ from django.conf import settings
 
 def authorize(params, operation="connect"):
     if getattr(settings, "IS_PRODUCTION", False):
-        raise ImproperlyConfigured(
-            "Production database access is blocked: local attestations cannot grant owner authority. "
-            "A separately reviewed deployment authorization mechanism is required."
-        )
+        from .production_authorization import authorize as verify
+        target = {key: str(params.get(key, "")) for key in ("host", "port", "dbname", "user")}
+        verify("database", target, operation, getattr(settings, "PRODUCTION_PURPOSE", ""))
+        if params.get("sslmode") != "verify-full" or params.get("sslrootcert") != "/run/secrets/postgres-ca.pem":
+            raise ImproperlyConfigured("Verified production PostgreSQL TLS is required.")
+        return
+    if params.get("dbname") == "ishchi_marketplace_production" or params.get("host") == "postgres-production" or str(params.get("user", "")).startswith("ishchi_prod_"):
+        raise ImproperlyConfigured("Production PostgreSQL identities require production settings.")
     kind = getattr(settings, "LOCAL_TARGET_KIND", "")
     if kind:
         from .local_targets import validate_local_pg

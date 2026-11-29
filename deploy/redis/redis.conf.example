@@ -1,5 +1,5 @@
 # Operator-only template; never launched by Compose or CI.
-bind 127.0.0.1
+bind 0.0.0.0
 protected-mode yes
 port 0
 tls-port 6379
@@ -8,7 +8,7 @@ tls-key-file /run/secrets/redis.key
 tls-ca-cert-file /run/secrets/redis-ca.pem
 # Application authenticates with its ACL username/password over verified TLS.
 tls-auth-clients no
-aclfile /etc/redis/users.acl
+aclfile /run/secrets/redis_acl
 dir /data
 appendonly yes
 appendfsync always

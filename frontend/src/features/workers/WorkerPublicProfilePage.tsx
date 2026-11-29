@@ -1,5 +1,6 @@
+import { directOrdersEnabled } from "@/lib/features";
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -11,7 +12,7 @@ import {
   Mail,
   MapPin,
   Phone,
-  ShieldCheck,
+  Layers,
   Star,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -137,7 +138,7 @@ export function WorkerPublicProfilePage() {
   return (
     <div className="container py-8 space-y-6">
       {/* Top Profile Banner */}
-      <Card className="p-6">
+      <Card className="border-t-4 border-t-primary p-5 sm:p-7">
         <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <UserAvatar src={worker.photo} name={worker.full_name} className="h-20 w-20 text-xl" />
@@ -150,11 +151,14 @@ export function WorkerPublicProfilePage() {
                 )}
               </div>
 
+              {worker.categories?.length > 0 && <p className="mt-2 font-medium text-primary">
+                {worker.categories.map(cat => getLocalizedCategoryName(cat, i18n.language)).join(" · ")}
+              </p>}
               <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">
-                  <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                  {Number(worker.rating_avg || 0).toFixed(1)} (
-                  {t("marketplace.reviewsCount", { count: worker.review_count })})
+                <span className="inline-flex items-center gap-1 font-semibold text-amber-800 dark:text-amber-400">
+                  {worker.review_count > 0 && <><Star className="h-4 w-4 fill-current" />
+                    {Number(worker.rating_avg).toFixed(1)} · </>}
+                  {t("marketplace.reviewsCount", { count: worker.review_count })}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-4 w-4" />
@@ -176,6 +180,9 @@ export function WorkerPublicProfilePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {directOrdersEnabled() && canInvite && worker.is_available && (
+              <Link className="rounded-md border px-4 py-2 font-medium" to={`/employer/orders/new?recipient=${worker.id}`}>{t("direct.request")}</Link>
+            )}
             {canInvite && (
               <Button onClick={() => setInviteOpen(true)} className="gap-2">
                 <Mail className="h-4 w-4" />
@@ -189,7 +196,7 @@ export function WorkerPublicProfilePage() {
                   {isFavorite ? t("marketplace.removeFavorite") : t("marketplace.addFavorite")}
                 </Button>
                 {user.id !== worker.user_id && (
-                  <Button variant="ghost" size="icon" onClick={() => setReportOpen(true)}>
+                  <Button variant="ghost" size="icon" aria-label={t("reports.reportBtn")} onClick={() => setReportOpen(true)}>
                     <Flag className="h-4 w-4 text-muted-foreground" />
                   </Button>
                 )}
@@ -332,7 +339,7 @@ export function WorkerPublicProfilePage() {
 
           <Card className="p-5 space-y-3">
             <h3 className="font-semibold flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-primary" />
+              <Layers className="h-4 w-4 text-primary" />
               {t("nav.categories")}
             </h3>
             {worker.categories.length === 0 ? (

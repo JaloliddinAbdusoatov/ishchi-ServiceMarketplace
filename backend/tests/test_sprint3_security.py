@@ -414,7 +414,9 @@ def test_public_profile_media_is_erased_after_successful_anonymization(unverifie
                     AuthService.anonymize_and_delete_account(user, require_password=False)
         assert not callbacks and all(storage.exists(name) for name in names)
         with django_capture_on_commit_callbacks(execute=True):
-            AuthService.anonymize_and_delete_account(user, require_password=False)
+            audit = AuthService.anonymize_and_delete_account(user, require_password=False)
+        audit.refresh_from_db()
+        assert audit.erased_media_keys == sorted(names)
         assert all(not storage.exists(name) for name in names)
 
 

@@ -14,11 +14,14 @@ class ReviewService:
 
     @classmethod
     def participants(cls, order, reviewer, reviewee_id=None):
-        if order.status != OrderStatus.COMPLETED:
-            raise BusinessRuleViolation("Reviews can only be submitted for COMPLETED orders.", code="order_not_completed")
-        workers = order.get_hired_workers()
+        from apps.orders.models import AssignmentStatus
+        workers = [a.worker for a in order.assignments.select_related("worker__user")
+                   .filter(status=AssignmentStatus.COMPLETED)]
+        # Read-only compatibility for historical single-worker records without a team row.
+        if not order.assignments.exists() and order.status == OrderStatus.COMPLETED:
+            workers = order.get_hired_workers()
         if not workers:
-            raise BusinessRuleViolation("Order has no assigned worker.", code="no_assigned_worker")
+            raise BusinessRuleViolation("Reviews require completed work.", code="order_not_completed")
         if str(order.employer.user_id) == str(reviewer.id):
             targets = [w.user for w in workers if not reviewee_id or str(w.user_id) == str(reviewee_id)]
             if not targets:

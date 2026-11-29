@@ -17,7 +17,7 @@ export function OrderCard({ order, isFavorite = false, onToggleFavorite }: Order
   const { t, i18n } = useTranslation();
 
   return (
-    <Card className="group flex flex-col justify-between p-5 transition-all hover:border-primary/40 hover:shadow-md">
+    <Card className="group flex flex-col justify-between p-5 transition-colors hover:border-primary/40 hover:shadow-md">
       <div>
         <div className="mb-3 flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -28,10 +28,11 @@ export function OrderCard({ order, isFavorite = false, onToggleFavorite }: Order
             <button
               type="button"
               onClick={() => onToggleFavorite(order.id)}
+              aria-pressed={isFavorite}
               aria-label={
                 isFavorite ? t("marketplace.removeFavorite") : t("marketplace.addFavorite")
               }
-              className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-red-500 transition-colors"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-red-500 transition-colors"
             >
               <Heart className={`h-4 w-4 ${isFavorite ? "fill-red-500 text-red-500" : ""}`} />
             </button>
@@ -61,13 +62,16 @@ export function OrderCard({ order, isFavorite = false, onToggleFavorite }: Order
             <Users className="h-3.5 w-3.5 text-primary/70" />
             {t("marketplace.applicationsCount", { count: order.applications_count })}
           </span>
+          {order.hired_worker_count != null && order.capacity != null && <span>
+            {t("assignments.capacity", { hired: order.hired_worker_count, total: order.capacity })}
+          </span>}
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t pt-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-y-2 border-t pt-3">
         <div>
           <p className="text-xs text-muted-foreground">{order.employer_name}</p>
-          <p className="text-sm font-bold text-foreground">
+          <p className="text-lg font-bold tabular-nums text-foreground">
             {formatCurrencyUZS(order.budget)}{" "}
             <span className="text-xs font-normal text-muted-foreground">
               ({t(`statuses.${order.budget_type}`, order.budget_type)})
@@ -75,7 +79,7 @@ export function OrderCard({ order, isFavorite = false, onToggleFavorite }: Order
           </p>
         </div>
         <div className="text-right">
-          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
             <Calendar className="h-3 w-3" />
             {formatDate(order.published_at || order.created_at, i18n.language)}
           </span>

@@ -31,7 +31,9 @@ class ServiceOrderSerializer(serializers.ModelSerializer):
     team = serializers.SerializerMethodField()
 
     def get_team(self, obj):
-        return [{"id": str(w.id), "user_id": str(w.user_id), "name": w.full_name} for w in obj.get_hired_workers()]
+        states = dict(obj.assignments.values_list("worker_id", "status"))
+        return [{"id": str(w.id), "user_id": str(w.user_id), "name": w.full_name,
+                 "assignment_status": states.get(w.pk)} for w in obj.get_hired_workers()]
 
     class Meta:
         model = ServiceOrder
@@ -45,7 +47,7 @@ class ServiceOrderSerializer(serializers.ModelSerializer):
             "assigned_worker",
             "assigned_worker_user_id",
             "assigned_worker_name",
-            "capacity", "hired_worker_count", "team",
+            "direct_recipient", "capacity", "hired_worker_count", "team",
             "title",
             "description",
             "budget",

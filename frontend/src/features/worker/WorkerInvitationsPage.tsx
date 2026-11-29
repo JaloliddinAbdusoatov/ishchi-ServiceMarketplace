@@ -66,6 +66,7 @@ export function WorkerInvitationsPage() {
                   >
                     {inv.order_title}
                   </Link>
+                  {inv.is_direct && <span className="text-sm font-medium">{t("direct.label")}</span>}
                   <StatusBadge status={inv.status} showIcon />
                 </div>
                 <p className="text-xs text-muted-foreground">{inv.employer_name}</p>
@@ -93,7 +94,7 @@ export function WorkerInvitationsPage() {
                       size="sm"
                       variant="success"
                       disabled={acceptMutation.isPending}
-                      onClick={() => acceptMutation.mutate(inv.id)}
+                      onClick={() => { if (!inv.is_direct || window.confirm(t("direct.accept"))) acceptMutation.mutate(inv.id); }}
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       {t("worker.acceptInvBtn")}
@@ -102,7 +103,7 @@ export function WorkerInvitationsPage() {
                       size="sm"
                       variant="destructive"
                       disabled={rejectMutation.isPending}
-                      onClick={() => rejectMutation.mutate(inv.id)}
+                      onClick={() => { if (!inv.is_direct || window.confirm(t("direct.reject"))) rejectMutation.mutate(inv.id); }}
                     >
                       <XCircle className="h-4 w-4" />
                       {t("worker.rejectInvBtn")}

@@ -15,7 +15,7 @@
       "user": "ishchi_local_migrator",
       "set_role": "ishchi_local_owner"
     },
-    "destination": "D:\\Ishchi-backups",
+    "destination": "D:\\ISHCHI\\backups",
     "ledger_directory": "C:\\Users\\user\\.codex\\ishchi-local-private\\recovery",
     "retention_days": 30,
     "delete_backups": false

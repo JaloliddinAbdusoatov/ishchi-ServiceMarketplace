@@ -8,9 +8,22 @@ from apps.accounts.permissions import IsEmployer, IsWorker
 from apps.common.pagination import StandardResultsSetPagination
 from apps.common.responses import success_response
 from apps.invitations.models import OrderInvitation
-from apps.invitations.serializers import OrderInvitationCreateSerializer, OrderInvitationSerializer
+from apps.invitations.serializers import DirectServiceRequestSerializer, OrderInvitationCreateSerializer, OrderInvitationSerializer
 from apps.invitations.services import InvitationService
 from apps.profiles.models import EmployerProfile, WorkerProfile
+
+
+class DirectRequestView(APIView):
+    permission_classes = [IsEmployer]
+
+    @extend_schema(request=DirectServiceRequestSerializer, responses={201: OrderInvitationSerializer}, tags=["Invitations"])
+    def post(self, request, worker_id):
+        serializer = DirectServiceRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        details = dict(serializer.validated_data)
+        invitation = InvitationService.request_service(get_object_or_404(EmployerProfile, user=request.user), worker_id,
+                                                      details, request_id=details.pop("request_id", None))
+        return success_response(data=OrderInvitationSerializer(invitation).data, status_code=201)
 
 
 class InvitationListCreateView(APIView):

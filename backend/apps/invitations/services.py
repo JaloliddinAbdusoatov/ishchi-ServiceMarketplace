@@ -1,7 +1,7 @@
 from datetime import timedelta
 from django.db import IntegrityError, transaction
 from django.utils import timezone
-from apps.accounts.services.hiring_locks import lock_hiring_accounts
+from apps.accounts.services.hiring_locks import lock_hiring_accounts, lock_hiring_users
 from apps.applications.models import ApplicationStatus, OrderApplication
 from apps.common.exceptions import BusinessRuleViolation, ConflictError, ForbiddenActionError
 from apps.invitations.models import InvitationStatus, OrderInvitation
@@ -14,6 +14,34 @@ from apps.profiles.models import EmployerProfile, VerificationStatus, WorkerProf
 
 class InvitationService:
     """Transactional direct invitation workflow with deterministic lock ordering."""
+
+    @classmethod
+    @transaction.atomic
+    def request_service(cls, employer, worker_id, details, request_id=None):
+        worker_user_id = WorkerProfile.objects.filter(pk=worker_id).values_list("user_id", flat=True).first()
+        if worker_user_id is None:
+            raise BusinessRuleViolation("Worker not found.", code="worker_not_found", status_code=404)
+        lock_hiring_users(employer.user_id, worker_user_id)
+        if request_id:
+            previous = ServiceOrder.objects.filter(pk=request_id).first()
+            if previous:
+                if (previous.employer_id == employer.pk and previous.direct_recipient_id == worker_id
+                        and all(getattr(previous, key) == value for key, value in details.items())):
+                    return previous.invitations.get(worker_id=worker_id)
+                raise ConflictError("Request identifier already used.", code="request_id_conflict")
+        worker = WorkerProfile.objects.select_for_update(of=("self",)).select_related("user").filter(
+            pk=worker_id, user__is_active=True, user__account_status="ACTIVE", user__is_anonymized=False).first()
+        if not worker or worker.user_id == employer.user_id or not worker.is_available:
+            raise BusinessRuleViolation("Choose another available worker.", code="invalid_direct_recipient")
+        if ServiceOrder.objects.filter(employer=employer, direct_recipient=worker, status=OrderStatus.DRAFT).exists():
+            raise ConflictError("A pending request already exists.", code="duplicate_direct_request")
+        order = OrderService.create_order(employer, {**details, **({"id": request_id} if request_id else {}), "direct_recipient": worker, "capacity": 1, "status": OrderStatus.DRAFT})
+        invitation = OrderInvitation.objects.create(order=order, employer=employer, worker=worker,
+            message=order.description, proposed_budget=order.budget)
+        NotificationService.notify(recipient=worker.user, event_type=NotificationEventType.NEW_INVITATION,
+            title="Service request", message=order.title,
+            data={"order_id": str(order.pk), "invitation_id": str(invitation.pk)})
+        return invitation
 
     @classmethod
     @transaction.atomic
@@ -129,6 +157,9 @@ class InvitationService:
                 invitation.status = InvitationStatus.EXPIRED
                 invitation.responded_at = now
                 invitation.save(update_fields=["status", "responded_at", "updated_at"])
+                if order.direct_recipient_id:
+                    order.status = OrderStatus.CLOSED
+                    order.save(update_fields=["status", "updated_at"])
                 expired_flag = True
             else:
                 # Batch 16 (PDR-PRODUCT-14 / Option A): KYC verification is optional.
@@ -136,7 +167,11 @@ class InvitationService:
                 if not (locked_worker.user.is_active and not getattr(locked_worker.user, "is_anonymized", False)):
                     raise ForbiddenActionError("Active, non-anonymized worker account is required to accept invitations.", code="worker_not_active")
 
-                if order.status != OrderStatus.PUBLISHED or order.hired_worker_count >= order.capacity:
+                expected_status = OrderStatus.DRAFT if order.direct_recipient_id else OrderStatus.PUBLISHED
+                if order.direct_recipient_id and (order.direct_recipient_id != locked_worker.pk or
+                        not order.employer.user.is_active or order.employer.user.account_status != "ACTIVE" or order.employer.user.is_anonymized):
+                    raise ForbiddenActionError("Direct request participant unavailable.")
+                if order.status != expected_status or order.hired_worker_count >= order.capacity:
                     raise ConflictError(
                         "This order is no longer open or already has an assigned worker.",
                         code="order_already_assigned",
@@ -146,7 +181,7 @@ class InvitationService:
                 invitation.responded_at = now
                 invitation.save(update_fields=["status", "responded_at", "updated_at"])
 
-                OrderService.assign_worker_locked(order, locked_worker)
+                OrderService.assign_worker_locked(order, locked_worker, actor=locked_worker.user)
 
                 # Cancel competing pending invitations & reject pending applications on this order
                 # An existing application can be accepted; an invitation never creates
@@ -166,7 +201,7 @@ class InvitationService:
                 NotificationService.notify(
                     recipient=order.employer.user,
                     event_type=NotificationEventType.INVITATION_ACCEPTED,
-                    title=f"Invitation Accepted: '{order.title}'",
+                    title=f"Invitation Accepted: '{order.title}'"[:200],
                     message=f"{locked_worker.full_name} accepted your invitation for '{order.title}'.",
                     data={"order_id": str(order.id), "invitation_id": str(invitation.id)},
                 )
@@ -195,6 +230,9 @@ class InvitationService:
                 code="invalid_invitation_transition",
             )
 
+        if order.direct_recipient_id:
+            order.status = OrderStatus.CLOSED
+            order.save(update_fields=["status", "updated_at"])
         invitation.status = InvitationStatus.REJECTED
         invitation.responded_at = timezone.now()
         invitation.save(update_fields=["status", "responded_at", "updated_at"])
@@ -202,7 +240,7 @@ class InvitationService:
         NotificationService.notify(
             recipient=order.employer.user,
             event_type=NotificationEventType.INVITATION_REJECTED,
-            title=f"Invitation Rejected: '{order.title}'",
+            title=f"Invitation Rejected: '{order.title}'"[:200],
             message=f"{worker.full_name} declined your invitation for '{order.title}'.",
             data={"order_id": str(order.id), "invitation_id": str(invitation.id)},
         )
@@ -215,7 +253,7 @@ class InvitationService:
         if not ref:
             raise BusinessRuleViolation("Invitation not found.", code="invitation_not_found", status_code=404)
 
-        ServiceOrder.objects.select_for_update().get(pk=ref["order_id"])
+        order = ServiceOrder.objects.select_for_update().get(pk=ref["order_id"])
         invitation = OrderInvitation.objects.select_for_update().get(pk=invitation_id)
 
         if str(invitation.employer_id) != str(employer.id):
@@ -227,6 +265,11 @@ class InvitationService:
                 code="invalid_invitation_transition",
             )
 
+        if order.direct_recipient_id:
+            order.status = OrderStatus.CANCELLED
+            order.save(update_fields=["status", "updated_at"])
+            NotificationService.notify(recipient=invitation.worker.user, event_type=NotificationEventType.ORDER_STATUS_CHANGED,
+                title="Service request cancelled", message=order.title, data={"order_id": str(order.pk), "invitation_id": str(invitation.pk)})
         invitation.status = InvitationStatus.CANCELLED
         invitation.responded_at = timezone.now()
         invitation.save(update_fields=["status", "responded_at", "updated_at"])

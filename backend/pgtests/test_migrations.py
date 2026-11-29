@@ -11,18 +11,13 @@ from apps.notifications.services import NotificationService
 pytestmark = pytest.mark.django_db(transaction=True)
 
 
-def test_hiring_migration_reverse_reapply_and_second_migrate_is_noop():
+def test_lifecycle_blocks_unsafe_downgrade_and_second_migrate_is_noop():
     executor = MigrationExecutor(connection)
     latest = executor.loader.graph.leaf_nodes()
-    try:
+    # Phase 1 history cannot be dropped/reopened by an old reverse/reapply drill.
+    with pytest.raises(RuntimeError, match="forward-only"):
         executor.migrate([("orders", "0003_payment_display_label")])
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT to_regprocedure('public.ishchi_check_hiring(uuid)'), to_regprocedure('public.ishchi_hiring_integrity_event()')")
-            assert cursor.fetchone() == (None, None)
-            cursor.execute("SELECT count(*) FROM pg_trigger WHERE tgname='ishchi_hiring_integrity'")
-            assert cursor.fetchone()[0] == 0
-    finally:
-        MigrationExecutor(connection).migrate(latest)
+    MigrationExecutor(connection).migrate(latest)
     with connection.cursor() as cursor:
         cursor.execute("SELECT count(*) FROM pg_trigger WHERE tgname='ishchi_hiring_integrity' AND tgdeferrable AND tginitdeferred")
         assert cursor.fetchone()[0] == 4

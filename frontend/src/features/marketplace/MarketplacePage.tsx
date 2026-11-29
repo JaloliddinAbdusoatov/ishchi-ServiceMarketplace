@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { OrderCard } from "@/components/shared/OrderCard";
@@ -26,6 +26,7 @@ export function MarketplacePage({ defaultTab = "orders" }: { defaultTab?: "order
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const tabParam = searchParams.get("tab");
   const activeTab = (
     tabParam === "workers" || tabParam === "orders" ? tabParam : defaultTab
@@ -175,7 +176,7 @@ export function MarketplacePage({ defaultTab = "orders" }: { defaultTab?: "order
   });
 
   return (
-    <div className="container py-8">
+    <Tabs className="container py-8" value={activeTab} onValueChange={tab => setSearchParams({ tab })}>
       {/* Header + Tab Switcher */}
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -184,21 +185,16 @@ export function MarketplacePage({ defaultTab = "orders" }: { defaultTab?: "order
         </div>
 
         <div className="flex items-center gap-3">
-          <Tabs
-            value={activeTab}
-            onValueChange={(val) => setSearchParams({ tab: val })}
-          >
-            <TabsList>
+            <TabsList aria-label={t("nav.marketplace")}>
               <TabsTrigger value="orders">{t("marketplace.ordersTab")}</TabsTrigger>
               <TabsTrigger value="workers">{t("marketplace.workersTab")}</TabsTrigger>
             </TabsList>
-          </Tabs>
 
           <div className="hidden sm:flex rounded-lg border bg-card p-1">
             <button
               type="button"
               onClick={() => setViewMode("grid")}
-              aria-label={t("common.gridView")}
+              aria-pressed={viewMode === "grid"} aria-label={t("common.gridView")}
               className={`rounded-md p-1.5 ${viewMode === "grid" ? "bg-muted text-primary" : "text-muted-foreground"}`}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -206,7 +202,7 @@ export function MarketplacePage({ defaultTab = "orders" }: { defaultTab?: "order
             <button
               type="button"
               onClick={() => setViewMode("list")}
-              aria-label={t("common.listView")}
+              aria-pressed={viewMode === "list"} aria-label={t("common.listView")}
               className={`rounded-md p-1.5 ${viewMode === "list" ? "bg-muted text-primary" : "text-muted-foreground"}`}
             >
               <List className="h-4 w-4" />
@@ -217,9 +213,13 @@ export function MarketplacePage({ defaultTab = "orders" }: { defaultTab?: "order
 
       <div className="grid gap-6 lg:grid-cols-4">
         {/* Sidebar Filters */}
-        <Card className="h-fit p-5 lg:col-span-1 space-y-4">
+        <Card className="h-fit min-w-0 p-4 lg:col-span-1 space-y-4">
           <div className="flex items-center justify-between border-b pb-3">
-            <span className="inline-flex items-center gap-2 text-sm font-semibold">
+            <button type="button" aria-expanded={filtersOpen} aria-controls="advanced-filters" onClick={() => setFiltersOpen(!filtersOpen)}
+              className="inline-flex min-h-10 items-center gap-2 font-semibold lg:hidden">
+              <SlidersHorizontal size={17} />{t("marketplace.filtersTitle")}
+            </button>
+            <span className="hidden items-center gap-2 text-sm font-semibold lg:inline-flex">
               <SlidersHorizontal className="h-4 w-4 text-primary" />
               {t("marketplace.filtersTitle")}
             </span>
@@ -246,6 +246,7 @@ export function MarketplacePage({ defaultTab = "orders" }: { defaultTab?: "order
             </div>
           </div>
 
+          <div id="advanced-filters" className={filtersOpen ? "space-y-4" : "hidden space-y-4 lg:block"}>
           <div className="space-y-1.5">
             <Label htmlFor="mkt-cat">{t("marketplace.category")}</Label>
             <NativeSelect
@@ -416,10 +417,11 @@ export function MarketplacePage({ defaultTab = "orders" }: { defaultTab?: "order
               </div>
             </>
           )}
+          </div>
         </Card>
 
         {/* Results Panel */}
-        <div className="lg:col-span-3">
+        <TabsContent value={activeTab} className="mt-0 min-w-0 lg:col-span-3">
           {activeTab === "orders" ? (
             ordersQuery.isLoading ? (
               <div className="grid gap-4 md:grid-cols-2">
@@ -507,8 +509,8 @@ export function MarketplacePage({ defaultTab = "orders" }: { defaultTab?: "order
               />
             </>
           )}
-        </div>
+        </TabsContent>
       </div>
-    </div>
+    </Tabs>
   );
 }

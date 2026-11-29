@@ -27,6 +27,7 @@ import type {
   WorkerDashboardStats,
   WorkerPortfolioItem,
   WorkerProfile,
+  WorkerAssignment,
 } from "@/types/api";
 
 export const systemApi = {
@@ -271,6 +272,18 @@ export const workersApi = {
 };
 
 export const ordersApi = {
+  assignments: async (id: string) => {
+    const res = await apiClient.get<ApiSuccessResponse<WorkerAssignment[]>>(`/orders/${id}/assignments/`);
+    return res.data.data;
+  },
+  myAssignments: async (page = 1) => {
+    const res = await apiClient.get<ApiPaginatedResponse<WorkerAssignment>>("/orders/assignments/mine/", {params:{page}});
+    return res.data;
+  },
+  assignmentTransition: async (order: string, id: number, action: "start" | "complete" | "cancel", reason = "") => {
+    const res = await apiClient.post<ApiSuccessResponse<WorkerAssignment>>(`/orders/${order}/assignments/${id}/transition/`, {action, reason});
+    return res.data.data;
+  },
   list: async (params?: Record<string, string | number | boolean | undefined>) => {
     const res = await apiClient.get<ApiPaginatedResponse<ServiceOrder>>("/orders/", { params });
     return res.data;
@@ -370,6 +383,10 @@ export const applicationsApi = {
 };
 
 export const invitationsApi = {
+  requestService: async (worker: string, payload: Record<string, unknown>) => {
+    const response = await apiClient.post<ApiSuccessResponse<OrderInvitation>>(`/invitations/direct/${worker}/`, payload);
+    return response.data.data;
+  },
   list: async (params?: Record<string, string | number | undefined>) => {
     const res = await apiClient.get<ApiPaginatedResponse<OrderInvitation>>("/invitations/", {
       params,

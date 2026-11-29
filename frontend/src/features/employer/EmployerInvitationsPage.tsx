@@ -62,6 +62,7 @@ export function EmployerInvitationsPage() {
                   >
                     {inv.order_title}
                   </Link>
+                  {inv.is_direct && <span className="text-sm font-medium">{t("direct.label")}</span>}
                   <StatusBadge status={inv.status} showIcon />
                 </div>
                 <Link to={`/workers/${inv.worker}`} className="text-sm font-medium text-primary hover:underline">
@@ -82,7 +83,7 @@ export function EmployerInvitationsPage() {
                     size="sm"
                     variant="destructive"
                     disabled={cancelMutation.isPending}
-                    onClick={() => cancelMutation.mutate(inv.id)}
+                    onClick={() => { if (!inv.is_direct || window.confirm(t("direct.cancel"))) cancelMutation.mutate(inv.id); }}
                   >
                     <XCircle className="h-4 w-4" />
                     {t("employer.cancelInvBtn")}

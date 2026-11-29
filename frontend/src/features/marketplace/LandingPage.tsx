@@ -2,19 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import {
-  ArrowRight,
-  CheckCircle2,
-  FolderKanban,
-  Layers,
-  Lock,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Star,
-  UserCheck,
-  Users,
-} from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Layers, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -25,12 +13,10 @@ import { OrderCard } from "@/components/shared/OrderCard";
 import { WorkerCard } from "@/components/shared/WorkerCard";
 import { categoriesApi, ordersApi, systemApi, workersApi } from "@/services/api";
 import { getLocalizedCategoryName } from "@/lib/utils";
-import { useAuthStore } from "@/stores/authStore";
 
 export function LandingPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const user = useAuthStore((s) => s.user);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchMode, setSearchMode] = useState<"orders" | "workers">("orders");
 
@@ -65,144 +51,44 @@ export function LandingPage() {
 
   return (
     <div>
-      {/* 1 & 2. Hero + Working Search */}
-      <section className="border-b bg-gradient-to-b from-primary/5 via-background to-background py-14 sm:py-20">
-        <div className="container">
-          <div className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary">
-              <Sparkles className="h-3.5 w-3.5" />
-              {t("landing.heroBadge")}
-            </span>
-
-            <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl leading-tight">
-              {t("landing.heroTitle")}
-            </h1>
-
-            <p className="mt-4 text-base text-muted-foreground sm:text-lg">
-              {t("landing.heroSubtitle")}
-            </p>
-
-            {/* Primary CTAs */}
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <Link to="/marketplace?tab=orders">
-                <Button size="lg" className="gap-2 shadow-sm">
-                  {t("landing.ctaFindWork")}
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link to="/marketplace?tab=workers">
-                <Button size="lg" variant="outline" className="gap-2 bg-card">
-                  {t("landing.ctaFindWorkers")}
-                  <Users className="h-4 w-4" />
-                </Button>
-              </Link>
-            </div>
-
-            {/* 3. Functional Search Bar */}
-            <form
-              onSubmit={handleSearch}
-              className="mx-auto mt-8 flex max-w-2xl flex-col gap-2 rounded-2xl border bg-card p-2 shadow-md sm:flex-row sm:items-center"
-            >
-              <div className="flex rounded-xl bg-muted p-1 text-xs font-medium shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setSearchMode("orders")}
-                  className={`rounded-lg px-3 py-1.5 transition-colors ${
-                    searchMode === "orders"
-                      ? "bg-card text-foreground shadow-xs"
-                      : "text-muted-foreground"
-                  }`}
-                >
-                  {t("landing.searchModeOrders")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSearchMode("workers")}
-                  className={`rounded-lg px-3 py-1.5 transition-colors ${
-                    searchMode === "workers"
-                      ? "bg-card text-foreground shadow-xs"
-                      : "text-muted-foreground"
-                  }`}
-                >
-                  {t("landing.searchModeWorkers")}
-                </button>
-              </div>
-
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t("landing.searchPlaceholder")}
-                  className="border-0 pl-9 shadow-none focus-visible:ring-0"
-                />
-              </div>
-
-              <Button type="submit" className="shrink-0">
-                {t("common.search")}
+      <section className="container pt-4 sm:pt-7">
+        <div className="hero-panel">
+          <div className="hero-copy">
+            <p className="text-sm font-semibold tracking-wide text-indigo-200">{t("landing.heroBadge")}</p>
+            <h1>{t("landing.heroTitle")}</h1>
+            <p className="max-w-xl text-base leading-relaxed text-indigo-100 sm:text-lg">{t("landing.heroSubtitle")}</p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <Button asChild size="lg" className="bg-white text-indigo-950 hover:bg-indigo-100">
+                <Link to="/marketplace?tab=orders"><BriefcaseBusiness size={18} />{t("landing.ctaFindWork")}</Link>
               </Button>
-            </form>
+              <Button asChild size="lg" variant="outline" className="border-indigo-300 bg-transparent text-white hover:bg-white hover:text-indigo-950">
+                <Link to="/marketplace?tab=workers"><Users size={18} />{t("landing.ctaFindWorkers")}</Link>
+              </Button>
+            </div>
           </div>
+          <img className="hero-photo" src="/workshop.webp" width="960" height="640" alt="" fetchPriority="high" />
         </div>
+        <form role="search" onSubmit={handleSearch} className="mt-4 grid gap-2 rounded-xl border bg-card p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+          <div className="flex rounded-lg bg-muted p-1">
+            {(["orders", "workers"] as const).map(mode => (
+              <button key={mode} type="button" aria-pressed={mode === searchMode} onClick={() => setSearchMode(mode)}
+                className="min-h-10 flex-1 whitespace-nowrap rounded-md sm:flex-auto px-3 text-sm font-semibold aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm">
+                {t(mode === "orders" ? "landing.searchModeOrders" : "landing.searchModeWorkers")}
+              </button>
+            ))}
+          </div>
+          <Input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} aria-label={t("common.search")}
+            placeholder={t("landing.searchPlaceholder")} className="h-full min-h-11" />
+          <Button type="submit" className="h-full"><Search size={17} />{t("common.search")}</Button>
+        </form>
       </section>
 
-      {/* 8. Live Platform Statistics */}
-      <section className="container -mt-6">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[
-            {
-              label: t("landing.statsWorkers"),
-              value: stats?.total_workers,
-              icon: Users,
-              color: "text-primary",
-            },
-            {
-              label: t("landing.statsVerified"),
-              value: stats?.verified_workers,
-              icon: UserCheck,
-              color: "text-emerald-600",
-            },
-            {
-              label: t("landing.statsOrders"),
-              value: stats?.published_orders,
-              icon: FolderKanban,
-              color: "text-indigo-600",
-            },
-            {
-              label: t("landing.statsCompleted"),
-              value: stats?.completed_orders,
-              icon: CheckCircle2,
-              color: "text-amber-600",
-            },
-          ].map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <Card key={stat.label} className="flex items-center gap-3 p-4 shadow-sm">
-                <div className={`flex h-11 w-11 items-center justify-center rounded-xl bg-muted ${stat.color}`}>
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">
-                    {statsQuery.isLoading ? "—" : stat.value ?? 0}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{stat.label}</p>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 4. Popular Categories */}
-      <section className="container py-14">
+      <section className="container py-8 sm:py-12">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold tracking-tight">
               {t("landing.popularCategoriesTitle")}
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("landing.popularCategoriesSubtitle")}
-            </p>
           </div>
           <Link to="/marketplace?tab=orders" className="text-sm font-medium text-primary hover:underline">
             {t("common.viewAll")} →
@@ -228,11 +114,7 @@ export function LandingPage() {
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                       <Layers className="h-5 w-5" />
                     </div>
-                    {cat.children?.length > 0 && (
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {cat.children.length} sub
-                      </span>
-                    )}
+                    <ArrowRight size={16} className="text-muted-foreground" />
                   </div>
                   <h3 className="mt-3 font-semibold text-foreground">
                     {getLocalizedCategoryName(cat, i18n.language)}
@@ -247,39 +129,12 @@ export function LandingPage() {
         )}
       </section>
 
-      {/* 5. How ISHCHI Works */}
-      <section className="border-y bg-muted/40 py-14">
-        <div className="container">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-2xl font-bold tracking-tight">{t("landing.howItWorksTitle")}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{t("landing.howItWorksSubtitle")}</p>
-          </div>
-
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {[
-              { title: t("landing.step1Title"), desc: t("landing.step1Desc") },
-              { title: t("landing.step2Title"), desc: t("landing.step2Desc") },
-              { title: t("landing.step3Title"), desc: t("landing.step3Desc") },
-            ].map((step) => (
-              <Card key={step.title} className="p-6">
-                <h3 className="text-base font-semibold text-primary">{step.title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{step.desc}</p>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 6. Featured Verified Workers */}
-      <section className="container py-14">
+      <section className="container py-8 sm:py-12">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold tracking-tight">
               {t("landing.featuredWorkersTitle")}
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("landing.featuredWorkersSubtitle")}
-            </p>
           </div>
           <Link to="/marketplace?tab=workers" className="text-sm font-medium text-primary hover:underline">
             {t("common.viewAll")} →
@@ -305,14 +160,10 @@ export function LandingPage() {
         )}
       </section>
 
-      {/* 7. Recently Published Orders */}
-      <section className="container pb-14">
+      <section className="container pb-8 sm:pb-12">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold tracking-tight">{t("landing.recentOrdersTitle")}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t("landing.recentOrdersSubtitle")}
-            </p>
           </div>
           <Link to="/marketplace?tab=orders" className="text-sm font-medium text-primary hover:underline">
             {t("common.viewAll")} →
@@ -338,69 +189,38 @@ export function LandingPage() {
         )}
       </section>
 
-      {/* 9. Advantages of Using ISHCHI */}
-      <section className="border-t bg-muted/30 py-14">
+      <section className="border-y bg-muted/40 py-14">
         <div className="container">
-          <h2 className="text-center text-2xl font-bold tracking-tight">
-            {t("landing.advantagesTitle")}
-          </h2>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="text-2xl font-bold tracking-tight">{t("landing.howItWorksTitle")}</h2>
+          </div>
+
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
             {[
-              { icon: ShieldCheck, title: t("landing.adv1Title"), desc: t("landing.adv1Desc") },
-              { icon: Lock, title: t("landing.adv2Title"), desc: t("landing.adv2Desc") },
-              { icon: Users, title: t("landing.adv3Title"), desc: t("landing.adv3Desc") },
-              { icon: Star, title: t("landing.adv4Title"), desc: t("landing.adv4Desc") },
-            ].map((adv) => {
-              const Icon = adv.icon;
-              return (
-                <Card key={adv.title} className="p-5">
-                  <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="text-sm font-semibold">{adv.title}</h3>
-                  <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">{adv.desc}</p>
-                </Card>
-              );
-            })}
+              { title: t("landing.step1Title"), desc: t("landing.step1Desc") },
+              { title: t("landing.step2Title"), desc: t("landing.step2Desc") },
+              { title: t("landing.step3Title"), desc: t("landing.step3Desc") },
+            ].map((step) => (
+              <Card key={step.title} className="p-6">
+                <h3 className="text-base font-semibold text-primary">{step.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{step.desc}</p>
+              </Card>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 10. CTA Banner */}
-      <section className="container pt-12">
-        <div className="rounded-2xl bg-primary px-6 py-10 text-center text-primary-foreground shadow-lg sm:px-12">
-          <h2 className="text-2xl font-bold sm:text-3xl">{t("landing.ctaBannerTitle")}</h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-primary-foreground/85">
-            {t("landing.ctaBannerSubtitle")}
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            {!user ? (
-              <>
-                <Link to="/register">
-                  <Button size="lg" variant="secondary">
-                    {t("nav.register")}
-                  </Button>
-                </Link>
-                <Link to="/login">
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    className="border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10"
-                  >
-                    {t("nav.login")}
-                  </Button>
-                </Link>
-              </>
-            ) : (
-              <Link to="/marketplace">
-                <Button size="lg" variant="secondary">
-                  {t("nav.marketplace")}
-                </Button>
-              </Link>
-            )}
+      {stats && <dl className="container grid grid-cols-2 gap-4 py-8 lg:grid-cols-4">
+        {([
+          ["landing.statsWorkers", stats.total_workers], ["landing.statsVerified", stats.verified_workers],
+          ["landing.statsOrders", stats.published_orders], ["landing.statsCompleted", stats.completed_orders],
+        ] as const).map(([label, count]) => typeof count === "number" && (
+          <div key={label} className="border-l-2 border-primary/40 pl-4">
+            <dt className="text-sm text-muted-foreground">{t(label)}</dt>
+            <dd className="text-2xl font-bold tabular-nums">{count.toLocaleString(i18n.language)}</dd>
           </div>
-        </div>
-      </section>
+        ))}
+      </dl>}
     </div>
   );
 }

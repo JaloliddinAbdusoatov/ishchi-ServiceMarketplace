@@ -1,5 +1,5 @@
 import { notificationText } from "@/lib/notificationText";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Check, CheckCheck } from "lucide-react";
@@ -15,7 +15,8 @@ export function NotificationBell() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
 
-  const { data } = useQuery({
+  const trigger = useRef<HTMLButtonElement>(null);
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["notifications", "dropdown"],
     queryFn: () => notificationsApi.list({ page_size: 6 }),
     refetchInterval: 15000,
@@ -54,10 +55,20 @@ export function NotificationBell() {
   };
 
   return (
-    <div className="relative">
+    <div className="relative" onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }} onKeyDown={event => {
+      if (open && event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }}>
       <Button
         variant="ghost"
         size="icon"
+        ref={trigger}
+        aria-expanded={open}
+        aria-controls={open ? "notification-preview" : undefined}
         aria-label={t("notifications.title")}
         onClick={() => setOpen((o) => !o)}
         className="relative"
@@ -73,13 +84,13 @@ export function NotificationBell() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-50 mt-2 w-80 sm:w-96 rounded-xl border bg-card shadow-xl">
+          <div id="notification-preview" className="absolute right-0 z-50 mt-2 w-80 sm:w-96 rounded-xl border bg-card shadow-xl">
             <div className="flex items-center justify-between border-b px-4 py-3">
               <div>
                 <h4 className="text-sm font-semibold">{t("notifications.title")}</h4>
-                <p className="text-xs text-muted-foreground">
+                {data && <p className="text-xs text-muted-foreground">
                   {t("notifications.unreadCount", { count: unread })}
-                </p>
+                </p>}
               </div>
               {unread > 0 && (
                 <Button
@@ -95,7 +106,11 @@ export function NotificationBell() {
             </div>
 
             <div className="max-h-80 overflow-y-auto divide-y">
-              {items.length === 0 ? (
+              {isPending ? <p role="status" className="p-4 text-sm">{t("common.loading")}</p> : isError ? (
+                <div className="space-y-2 p-4"><p role="alert">{t("common.errorOccurred")}</p>
+                  <Button variant="outline" onClick={() => void refetch()}>{t("common.retry")}</Button>
+                </div>
+              ) : items.length === 0 ? (
                 <div className="p-6 text-center text-sm text-muted-foreground">
                   {t("notifications.empty")}
                 </div>

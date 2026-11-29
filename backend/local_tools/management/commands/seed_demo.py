@@ -12,7 +12,7 @@ from apps.chat.models import Conversation, Message
 from apps.favorites.models import FavoriteOrder, FavoriteWorker
 from apps.invitations.models import InvitationStatus, OrderInvitation
 from apps.notifications.models import Notification, NotificationEventType
-from apps.orders.models import BudgetType, OrderStatus, ServiceOrder, WorkType
+from apps.orders.models import AssignmentEvent, AssignmentStatus, WorkerAssignment, BudgetType, OrderStatus, ServiceOrder, WorkType
 from apps.profiles.models import (
     EmployerProfile,
     EmployerType,
@@ -53,6 +53,8 @@ class Command(BaseCommand):
             Conversation.objects.all().delete()
             OrderInvitation.objects.all().delete()
             OrderApplication.objects.all().delete()
+            AssignmentEvent.objects.all().delete()
+            WorkerAssignment.objects.all().delete()
             ServiceOrder.objects.all().delete()
             WorkerCategory.objects.all().delete()
             WorkerPortfolioItem.objects.all().delete()
@@ -328,6 +330,12 @@ class Command(BaseCommand):
                 completed_at=now - timedelta(days=2) if st == OrderStatus.COMPLETED else None,
             )
             orders.append(o)
+            if assigned_w:
+                fixture_status = AssignmentStatus.COMPLETED if st == OrderStatus.COMPLETED else AssignmentStatus.IN_PROGRESS
+                assignment = WorkerAssignment.objects.create(order=o, worker=assigned_w,
+                    status=fixture_status, legacy_import=True, created_at=None)
+                AssignmentEvent.objects.create(assignment=assignment, to_status=fixture_status,
+                    reason="Synthetic legacy demo fixture; individual timestamps unknown.")
 
         for emp in employers:
             emp.posted_orders_count = ServiceOrder.objects.filter(employer=emp).count()

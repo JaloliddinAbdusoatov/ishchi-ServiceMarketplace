@@ -28,7 +28,7 @@ export function LanguageSwitcher() {
         aria-label={t("common.language")}
         value={language}
         onChange={(e) => handleChange(e.target.value as SupportedLang)}
-        className="bg-transparent font-medium text-foreground focus:outline-none cursor-pointer"
+        className="min-h-8 bg-transparent font-medium text-foreground cursor-pointer"
       >
         {LANGS.map((l) => (
           <option key={l.code} value={l.code} className="bg-card text-foreground">

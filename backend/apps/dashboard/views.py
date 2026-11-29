@@ -97,7 +97,7 @@ class WorkerDashboardView(APIView):
                     for row in apps_qs.values("status").annotate(total=Count("id"))
                 },
                 "pending_invitations_count": invs_qs.filter(status=InvitationStatus.PENDING).count(),
-                "active_assigned_orders_count": assigned_qs.filter(status=OrderStatus.IN_PROGRESS).count(),
+                "active_assigned_orders_count": assigned_qs.filter(assignments__worker=worker, assignments__status__in=["ASSIGNED", "IN_PROGRESS"]).distinct().count(),
                 "unread_notifications": unread_notifications,
             }
         )
@@ -333,6 +333,8 @@ class AdminOrderModerateView(APIView):
             if order.status in (OrderStatus.COMPLETED, OrderStatus.CANCELLED, OrderStatus.CLOSED):
                 raise BusinessRuleViolation(f"Order is already in terminal status '{order.status}'.", code="invalid_status")
             new_status = OrderStatus.CANCELLED if action == "CANCEL" else OrderStatus.CLOSED
+            from apps.orders.assignments import AssignmentService
+            AssignmentService.cancel_active_locked(order, "Order ended by administrator.", actor=request.user)
             order.status = new_status
             order.save(update_fields=["status", "updated_at"])
             from apps.orders.services import OrderService

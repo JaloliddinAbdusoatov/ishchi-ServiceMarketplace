@@ -4,6 +4,18 @@ import type { NotificationItem } from "@/types/api";
 // Render historical server templates in the selected language. Never rewrite
 // persisted records or translate user-authored chat text / moderation notes.
 export function notificationText(item: NotificationItem, t: TFunction) {
+  if (item.event_type === "ORDER_STATUS_CHANGED" && item.title === "Assignment status changed" &&
+      ["IN_PROGRESS", "COMPLETED", "CANCELLED"].includes(String(item.data?.assignment_status))) {
+    const status = t(`assignments.states.${item.data.assignment_status}`);
+    const text = t("assignments.notification", {order: String(item.data.order_title || ""), status});
+    return {event:t("assignments.title"), title:text, message:text};
+  }
+  if (item.event_type === "NEW_INVITATION" && item.title === "Service request") {
+    return {event:t("direct.label"), title:t("direct.label"), message:item.message};
+  }
+  if (item.event_type === "ORDER_STATUS_CHANGED" && item.title === "Service request cancelled") {
+    return {event:t("direct.label"), title:t("statuses.CANCELLED"), message:item.message};
+  }
   const eventKey = `notifications.events.${item.event_type}`;
   const event = t(eventKey, { defaultValue: item.event_type });
   const render = (value: string, rules: Array<[RegExp, string, string[]]>) => {

@@ -272,11 +272,9 @@ klonlash mavjud operator ruxsatlarini bermaydi.
 - [Docker lokal muhiti](deploy/LOCAL.md), [kundalik foydalanish](deploy/DAILY_USE.md).
 - [Lokal xavfsizlik holati](deploy/LOCAL_SAFETY.md), [backup va recovery](deploy/LOCAL_OPERATIONS.md).
 - [Production konfiguratsiyasi](PRODUCTION_MVP.md), [deploy runbook](deploy/RUNBOOK.md).
-- [Bajarilgan ishlar hisoboti](DEMO_TO_PRODUCTION_MVP_REPORT_UZ.md) va
-  [Sprint 1](SPRINT_1.md), [Sprint 2](SPRINT_2.md), [Sprint 3](SPRINT_3.md).
+- [Production operatori uchun qo‘llanma](deploy/PRODUCTION_RUNBOOK_UZ.md) va [rollback rejasi](deploy/PRODUCTION_ROLLBACK_PLAN.md).
 
-Tarixiy hisobotlardagi test sonlari va sanalar o‘sha tekshiruvlarga tegishli;
-eng so‘nggi natijani GitHub Actions’da tekshiring. GitHub’ga push qilish serverga
+Testlarning eng so‘nggi natijasini GitHub Actions’da tekshiring. GitHub’ga push qilish serverga
 deploy qilmaydi; production TLS, hosting va tashqi integratsiyalar alohida tekshiriladi.
 
 ### Tekshiruvlar

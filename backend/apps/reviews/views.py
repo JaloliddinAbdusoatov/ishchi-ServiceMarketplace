@@ -1,3 +1,4 @@
+from django.db.models import Q
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, status
 from rest_framework.views import APIView
@@ -30,6 +31,10 @@ class ReviewListCreateView(APIView):
     )
     def get(self, request):
         qs = Review.objects.select_related("order", "reviewer", "reviewee")
+        visible = Q(order__direct_recipient__isnull=True)
+        if request.user.is_authenticated:
+            visible |= Q(reviewer=request.user) | Q(reviewee=request.user)
+        qs = qs.filter(visible)
         for param, field in (
             ("reviewee", "reviewee_id"),
             ("reviewer", "reviewer_id"),

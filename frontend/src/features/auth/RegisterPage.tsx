@@ -1,3 +1,4 @@
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -5,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { UserPlus } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -86,22 +87,31 @@ export function RegisterPage() {
   return (
     <div className="container flex min-h-[calc(100vh-10rem)] items-center justify-center py-10">
       <div className="w-full max-w-lg">
-        <Card className="shadow-lg">
+        <Card className="border-t-4 border-t-primary shadow-sm">
           <CardHeader>
             <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <UserPlus className="h-5 w-5" />
             </div>
-            <CardTitle className="text-2xl">{t("auth.registerTitle")}</CardTitle>
+            <h1 className="text-3xl font-bold tracking-tight">{t("auth.registerTitle")}</h1>
             <CardDescription>{t("auth.registerSubtitle")}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+              <div className="space-y-2 rounded-lg border bg-accent/40 p-4">
+                  <Label htmlFor="reg-role">{t("auth.roleLabel")}</Label>
+                  <NativeSelect id="reg-role" {...register("role")}>
+                    <option value="WORKER">{t("auth.roleWorker")}</option>
+                    <option value="EMPLOYER">{t("auth.roleEmployer")}</option>
+                  </NativeSelect>
+                <p className="text-sm text-muted-foreground">{t(role === "WORKER" ? "auth.workerRoleHint" : "auth.employerRoleHint")}</p>
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="reg-name">{t("auth.fullNameLabel")}</Label>
-                  <Input id="reg-name" {...register("full_name")} />
+                  <Input id="reg-name" autoComplete="name"
+                    aria-invalid={Boolean(errors.full_name)} aria-describedby={errors.full_name ? "reg-name-error" : undefined} {...register("full_name")} />
                   {errors.full_name && (
-                    <p className="text-xs text-destructive">
+                    <p role="alert" id="reg-name-error" className="text-xs text-destructive">
                       {t(`validation.${errors.full_name.message}`, {
                         defaultValue: errors.full_name.message || "",
                       })}
@@ -112,12 +122,13 @@ export function RegisterPage() {
                 <div className="space-y-1.5">
                   <Label htmlFor="reg-phone">{t("auth.phoneLabel")}</Label>
                   <Input
-                    id="reg-phone"
+                    id="reg-phone" type="tel" autoComplete="tel"
+                    aria-invalid={Boolean(errors.phone_number)} aria-describedby={errors.phone_number ? "reg-phone-error" : undefined}
                     placeholder={t("auth.phonePlaceholder")}
                     {...register("phone_number")}
                   />
                   {errors.phone_number && (
-                    <p className="text-xs text-destructive">
+                    <p role="alert" id="reg-phone-error" className="text-xs text-destructive">
                       {t(`validation.${errors.phone_number.message}`, {
                         defaultValue: errors.phone_number.message || "",
                       })}
@@ -126,15 +137,7 @@ export function RegisterPage() {
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="reg-role">{t("auth.roleLabel")}</Label>
-                  <NativeSelect id="reg-role" {...register("role")}>
-                    <option value="WORKER">{t("auth.roleWorker")}</option>
-                    <option value="EMPLOYER">{t("auth.roleEmployer")}</option>
-                  </NativeSelect>
-                </div>
-
+              <div>
                 <div className="space-y-1.5">
                   <Label htmlFor="reg-email">
                     {t("auth.emailLabel")} ({t("common.optional")})
@@ -182,9 +185,10 @@ export function RegisterPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="reg-pass">{t("auth.passwordLabel")}</Label>
-                  <Input id="reg-pass" type="password" {...register("password")} />
+                  <PasswordInput id="reg-pass" autoComplete="new-password"
+                    aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "reg-pass-error" : undefined} {...register("password")} />
                   {errors.password && (
-                    <p className="text-xs text-destructive">
+                    <p role="alert" id="reg-pass-error" className="text-xs text-destructive">
                       {t(`validation.${errors.password.message}`, {
                         defaultValue: errors.password.message || "",
                       })}
@@ -193,9 +197,10 @@ export function RegisterPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="reg-pass2">{t("auth.confirmPasswordLabel")}</Label>
-                  <Input id="reg-pass2" type="password" {...register("confirm_password")} />
+                  <PasswordInput id="reg-pass2" autoComplete="new-password"
+                    aria-invalid={Boolean(errors.confirm_password)} aria-describedby={errors.confirm_password ? "reg-pass2-error" : undefined} {...register("confirm_password")} />
                   {errors.confirm_password && (
-                    <p className="text-xs text-destructive">
+                    <p role="alert" id="reg-pass2-error" className="text-xs text-destructive">
                       {t(`validation.${errors.confirm_password.message}`, {
                         defaultValue: errors.confirm_password.message || "",
                       })}

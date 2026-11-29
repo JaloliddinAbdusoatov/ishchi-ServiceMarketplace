@@ -77,6 +77,11 @@ export function extractApiErrorMessage(err: unknown, fallback?: string): string 
 
     if (payload?.error) {
       const knownErrors: Record<string, string> = {
+        invalid_assignment_transition: "assignments.invalidTransition",
+        individual_completion_required: "assignments.individualRequired",
+        order_terminal: "assignments.orderTerminal",
+        cancellation_reason_required: "assignments.reasonRequired",
+        assignment_not_found: "errors.notFound",
         invalid_credentials: "errors.invalidCredentials",
         service_unavailable: "errors.serviceUnavailable",
         permission_denied: "errors.permissionDenied",

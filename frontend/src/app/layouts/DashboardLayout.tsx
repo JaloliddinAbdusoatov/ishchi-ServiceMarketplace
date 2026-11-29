@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -31,6 +32,7 @@ interface NavItem {
 }
 
 export function DashboardLayout({ mode }: { mode?: WorkspaceMode }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const { t } = useTranslation();
   const { user, activeWorkspace } = useAuthStore();
   const effectiveMode: WorkspaceMode =
@@ -52,7 +54,7 @@ export function DashboardLayout({ mode }: { mode?: WorkspaceMode }) {
 
   const employerNav: NavItem[] = [
     { to: "/employer", label: t("nav.dashboard"), icon: LayoutDashboard, end: true },
-    { to: "/employer/orders", label: t("nav.myOrders"), icon: FolderKanban },
+    { to: "/employer/orders", label: t("nav.myOrders"), end: true, icon: FolderKanban },
     { to: "/employer/orders/new", label: t("nav.createOrder"), icon: PlusCircle },
     { to: "/employer/applications", label: t("nav.applications"), icon: FileText },
     { to: "/employer/find-workers", label: t("nav.findWorkers"), icon: Users },
@@ -85,7 +87,7 @@ export function DashboardLayout({ mode }: { mode?: WorkspaceMode }) {
         <div className="flex flex-col gap-6 lg:flex-row">
           <aside className="w-full shrink-0 lg:w-64">
             <div className="rounded-xl border bg-card p-3 shadow-sm sticky top-20">
-              <div className="mb-3 flex items-center gap-2 border-b px-3 pb-3">
+              <div className="flex items-center gap-2 px-2 lg:mb-3 lg:border-b lg:pb-3">
                 <ShieldCheck className="h-4 w-4 text-primary" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{user?.full_name}</p>
@@ -97,9 +99,11 @@ export function DashboardLayout({ mode }: { mode?: WorkspaceMode }) {
                         : t("auth.roleWorker")}
                   </p>
                 </div>
+                <button type="button" aria-expanded={menuOpen} aria-controls="workspace-links" onClick={() => setMenuOpen(!menuOpen)}
+                  className="ml-auto min-h-11 rounded-lg px-3 text-sm font-semibold text-primary lg:hidden">{t("nav.dashboard")}</button>
               </div>
 
-              <nav className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+              <nav id="workspace-links" aria-label={t("nav.dashboard")} className={`gap-1 pt-2 sm:grid-cols-2 lg:flex lg:flex-col lg:pt-0 ${menuOpen ? "grid" : "hidden"}`}>
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -107,6 +111,7 @@ export function DashboardLayout({ mode }: { mode?: WorkspaceMode }) {
                       key={item.to}
                       to={item.to}
                       end={item.end}
+                      onClick={() => setMenuOpen(false)}
                       className={({ isActive }) =>
                         `flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                           isActive
@@ -124,7 +129,7 @@ export function DashboardLayout({ mode }: { mode?: WorkspaceMode }) {
             </div>
           </aside>
 
-          <main className="min-w-0 flex-1">
+          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1">
             <Outlet />
           </main>
         </div>

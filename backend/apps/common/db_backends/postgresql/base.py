@@ -36,6 +36,12 @@ class DatabaseWrapper(PostgreSQLWrapper):
     creation_class = ExplicitDatabaseCreation
 
     def schema_editor(self, *args, **kwargs):
+        if getattr(settings, "IS_PRODUCTION", False):
+            from apps.common.db_authorization import authorize
+            params = self.get_connection_params()
+            validate_target(params)
+            authorize(params, "migrate")
+            return super().schema_editor(*args, **kwargs)
         purpose = getattr(settings, "LOCAL_TARGET_KIND", "")
         if purpose == "work":
             raise ImproperlyConfigured("Runtime schema changes are prohibited; use the separately approved local migration operator.")
@@ -47,6 +53,12 @@ class DatabaseWrapper(PostgreSQLWrapper):
         validate_target(params)
         authorize(params, "local_migrate" if local_migration else "test_schema")
         return super().schema_editor(*args, **kwargs)
+
+    def create_cursor(self, name=None):
+        if getattr(settings, "IS_PRODUCTION", False):
+            from apps.common.db_authorization import authorize
+            authorize(self.get_connection_params())
+        return super().create_cursor(name)
 
     def get_new_connection(self, conn_params):
         validate_target(conn_params)

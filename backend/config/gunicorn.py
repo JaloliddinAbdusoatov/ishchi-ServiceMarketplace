@@ -13,6 +13,7 @@ keepalive = 5
 max_requests = 1000
 max_requests_jitter = 100
 worker_tmp_dir = "/tmp"
+control_socket_disable = True
 preload_app = False
 accesslog = None  # Django logs route/status/request ID, never raw query strings.
 errorlog = "-"
