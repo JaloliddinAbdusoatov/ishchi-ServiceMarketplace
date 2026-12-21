@@ -4,12 +4,15 @@ param(
     [ValidateSet('Start', 'Stop', 'Status')]
     [string]$Action,
     [string]$ProductionRoot = 'D:/ISHCHI/production',
-    [string]$Python = (Join-Path $PSScriptRoot '../backend/.venv/Scripts/python.exe'),
+    [string]$Python,
     [string]$OpenSSL = 'C:/Program Files/Git/usr/bin/openssl.exe',
     [string]$Cosign = 'cosign'
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $Python) {
+    $Python = Join-Path $PSScriptRoot '../backend/.venv/Scripts/python.exe'
+}
 $context = 'desktop-linux'
 $project = 'ishchi-production'
 $services = @('postgres-production', 'redis-production', 'backend', 'gateway')
