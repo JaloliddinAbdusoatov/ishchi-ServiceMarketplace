@@ -1,5 +1,8 @@
 import { forwardRef, useState, type ComponentProps } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import {
+  EyeIcon as Eye,
+  EyeSlashIcon as EyeOff,
+} from "@/components/ui/icons";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 

@@ -2,7 +2,12 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { CheckCircle2, MapPin, UserCheck, XCircle } from "lucide-react";
+import {
+  CheckCircleIcon as CheckCircle2,
+  MapPinIcon as MapPin,
+  UserCheckIcon as UserCheck,
+  XCircleIcon as XCircle,
+} from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

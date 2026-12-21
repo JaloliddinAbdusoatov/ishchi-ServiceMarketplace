@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { AlertTriangle } from "lucide-react";
+import {
+  WarningIcon as AlertTriangle,
+} from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 
 interface Props {

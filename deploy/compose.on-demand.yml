@@ -1,0 +1,9 @@
+services:
+  backend:
+    restart: "no"
+  gateway:
+    restart: "no"
+  postgres-production:
+    restart: "no"
+  redis-production:
+    restart: "no"

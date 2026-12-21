@@ -2,17 +2,17 @@ import { useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  Briefcase,
-  CreditCard,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Moon,
-  Shield,
-  Sun,
-  Users,
-  X,
-} from "lucide-react";
+  BriefcaseIcon as Briefcase,
+  CreditCardIcon as CreditCard,
+  SquaresFourIcon as LayoutDashboard,
+  SignOutIcon as LogOut,
+  ListIcon as Menu,
+  MoonIcon as Moon,
+  ShieldIcon as Shield,
+  SunIcon as Sun,
+  UsersIcon as Users,
+  XIcon as X,
+} from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/avatar";
@@ -61,9 +61,7 @@ export function Navbar() {
       <div className="container flex min-h-16 flex-wrap items-center justify-between gap-2 py-2 sm:gap-4">
         <div className="flex items-center gap-6">
           <Link to="/" aria-label={t("brand.name")} className="flex shrink-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold text-lg shadow-sm">
-              I
-            </div>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold text-lg shadow-sm"><Briefcase size={22} /></div>
             <div className="hidden min-[360px]:block">
               <span className="text-lg font-extrabold tracking-tight text-foreground">
                 {t("brand.name")}

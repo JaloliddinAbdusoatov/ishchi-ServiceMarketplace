@@ -1,3 +1,5 @@
+import { PhoneIcon, LockKeyIcon } from "@/components/ui/icons";
+import { FloatingField } from "@/components/ui/FloatingField";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -5,11 +7,12 @@ import { z } from "zod";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { LogIn } from "lucide-react";
+import {
+  SignInIcon as LogIn,
+} from "@/components/ui/icons";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { authApi } from "@/services/api";
 import { useAuthStore } from "@/stores/authStore";
 import { extractApiErrorMessage } from "@/lib/utils";
@@ -58,24 +61,25 @@ export function LoginPage() {
   return (
     <div className="container flex min-h-[calc(100vh-12rem)] items-center justify-center py-10">
       <div className="w-full max-w-md">
-        <Card className="border-t-4 border-t-primary shadow-sm">
-          <CardHeader>
+        <Card className="overflow-hidden">
+          <CardHeader className="auth-head">
             <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <LogIn className="h-5 w-5" />
             </div>
             <h1 className="text-3xl font-bold tracking-tight">{t("auth.loginTitle")}</h1>
             <CardDescription>{t("auth.loginSubtitle")}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-5">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <div className="space-y-1.5">
-                <Label htmlFor="login-phone">{t("auth.phoneLabel")}</Label>
-                <Input
-                  id="login-phone" type="tel" autoComplete="username"
-                    aria-invalid={Boolean(errors.phone_number)} aria-describedby={errors.phone_number ? "login-phone-error" : undefined}
-                  placeholder={t("auth.phonePlaceholder")}
-                  {...register("phone_number")}
-                />
+                <FloatingField htmlFor="login-phone" icon={PhoneIcon} label={t("auth.phoneLabel")}>
+                  <Input
+                    id="login-phone" type="tel" autoComplete="username"
+                      aria-invalid={Boolean(errors.phone_number)} aria-describedby={errors.phone_number ? "login-phone-error" : undefined}
+                    placeholder={t("auth.phonePlaceholder")}
+                    {...register("phone_number")}
+                  />
+                </FloatingField>
                 {errors.phone_number && (
                   <p role="alert" id="login-phone-error" className="text-xs text-destructive">
                     {t(`validation.${errors.phone_number.message}`, {
@@ -86,14 +90,13 @@ export function LoginPage() {
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="login-password">{t("auth.passwordLabel")}</Label>
-                  <Link to="/reset-password" className="text-xs text-primary hover:underline">
+                <FloatingField htmlFor="login-password" icon={LockKeyIcon} label={t("auth.passwordLabel")}>
+                  <PasswordInput placeholder=" " id="login-password" autoComplete="current-password"
+                      aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "login-password-error" : undefined} {...register("password")} />
+                </FloatingField>
+                <Link to="/reset-password" className="text-xs text-primary hover:underline">
                     {t("auth.forgotPassword")}
                   </Link>
-                </div>
-                <PasswordInput id="login-password" autoComplete="current-password"
-                    aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "login-password-error" : undefined} {...register("password")} />
                 {errors.password && (
                   <p role="alert" id="login-password-error" className="text-xs text-destructive">
                     {t(`validation.${errors.password.message}`, {

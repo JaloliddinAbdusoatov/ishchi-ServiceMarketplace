@@ -1,3 +1,4 @@
+import { MobileDock } from "@/components/navigation/MobileDock";
 import { Outlet } from "react-router-dom";
 import { Navbar } from "@/components/navigation/Navbar";
 import { Footer } from "@/components/navigation/Footer";
@@ -10,6 +11,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
       <Footer />
+      <MobileDock />
     </div>
   );
 }

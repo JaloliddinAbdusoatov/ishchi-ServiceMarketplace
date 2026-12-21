@@ -4,15 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
-  Check,
-  CheckCheck,
-  FileIcon,
-  Flag,
-  MessageSquare,
-  Paperclip,
-  Send,
-  X,
-} from "lucide-react";
+  CheckIcon as Check,
+  ChecksIcon as CheckCheck,
+  FileIcon as FileIcon,
+  FlagIcon as Flag,
+  ChatCircleIcon as MessageSquare,
+  PaperclipIcon as Paperclip,
+  PaperPlaneTiltIcon as Send,
+  XIcon as X,
+} from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

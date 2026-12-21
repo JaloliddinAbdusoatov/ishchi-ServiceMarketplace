@@ -38,6 +38,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks: {
+            icons: [path.resolve(__dirname, "src/components/ui/icons.ts")],
             vendor: ["react", "react-dom", "react-router-dom", "zustand"],
             query: ["@tanstack/react-query", "axios"],
             charts: ["recharts"],

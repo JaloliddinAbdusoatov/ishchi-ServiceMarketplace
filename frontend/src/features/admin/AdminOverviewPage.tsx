@@ -15,15 +15,15 @@ import {
   YAxis,
 } from "recharts";
 import {
-  Briefcase,
-  CheckCircle2,
-  Flag,
-  Layers,
-  ShieldCheck,
-  Star,
-  UserCheck,
-  Users,
-} from "lucide-react";
+  BriefcaseIcon as Briefcase,
+  CheckCircleIcon as CheckCircle2,
+  FlagIcon as Flag,
+  StackIcon as Layers,
+  ShieldCheckIcon as ShieldCheck,
+  StarIcon as Star,
+  UserCheckIcon as UserCheck,
+  UsersIcon as Users,
+} from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,7 +42,7 @@ export function AdminOverviewPage() {
 
   if (statsQuery.isLoading) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {Array.from({ length: 8 }).map((_, i) => (
           <Skeleton key={i} className="h-28 rounded-xl" />
         ))}
@@ -72,29 +72,29 @@ export function AdminOverviewPage() {
   }));
 
   const cards = [
-    { label: t("admin.totalUsers"), value: stats.users.total, icon: Users, color: "text-blue-600" },
-    { label: t("admin.totalWorkers"), value: stats.workers.total, icon: UserCheck, color: "text-indigo-600" },
+    { label: t("admin.totalUsers"), value: stats.users.total, icon: Users, color: "text-primary" },
+    { label: t("admin.totalWorkers"), value: stats.workers.total, icon: UserCheck, color: "text-primary" },
     {
       label: t("admin.verifiedWorkers"),
       value: stats.workers.verified,
       icon: ShieldCheck,
-      color: "text-emerald-600",
+      color: "text-primary",
     },
     {
       label: t("admin.totalEmployers"),
       value: stats.employers.total,
       icon: Layers,
-      color: "text-violet-600",
+      color: "text-primary",
     },
-    { label: t("admin.totalOrders"), value: stats.orders.total, icon: Briefcase, color: "text-sky-600" },
-    { label: t("nav.applications"), value: stats.applications_total, icon: UserCheck, color: "text-blue-600" },
+    { label: t("admin.totalOrders"), value: stats.orders.total, icon: Briefcase, color: "text-primary" },
+    { label: t("nav.applications"), value: stats.applications_total, icon: UserCheck, color: "text-primary" },
     { label: t("reviews.title"), value: stats.reviews_total, icon: Star, color: "text-amber-600" },
     { label: t("admin.activeOrders"), value: activeOrders, icon: Briefcase, color: "text-amber-600" },
     {
       label: t("admin.completedOrders"),
       value: completedOrders,
       icon: CheckCircle2,
-      color: "text-emerald-600",
+      color: "text-primary",
     },
     { label: t("admin.pendingReports"), value: pendingReports, icon: Flag, color: "text-rose-600" },
   ];
@@ -121,16 +121,16 @@ export function AdminOverviewPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
-            <Card key={card.label} className="p-5">
+            <Card key={card.label} className="relative flex flex-col justify-between p-3 sm:p-5">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-medium text-muted-foreground">{card.label}</p>
-                <Icon className={`h-4 w-4 ${card.color}`} />
+                <Icon className={`absolute bottom-5 right-3 h-4 w-4 shrink-0 sm:static ${card.color}`} />
               </div>
-              <p className="mt-2 text-2xl font-bold">{card.value}</p>
+              <p className="mt-2 pr-5 text-2xl font-bold sm:pr-0">{card.value}</p>
             </Card>
           );
         })}

@@ -1,5 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { ShieldCheck, Clock, CheckCircle2, XCircle, Ban } from "lucide-react";
+import {
+  ShieldCheckIcon as ShieldCheck,
+  ClockIcon as Clock,
+  CheckCircleIcon as CheckCircle2,
+  XCircleIcon as XCircle,
+  ProhibitIcon as Ban,
+} from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 
 interface StatusBadgeProps {

@@ -2,7 +2,13 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Pencil, Plus, PowerOff, Tag, Trash2 } from "lucide-react";
+import {
+  PencilIcon as Pencil,
+  PlusIcon as Plus,
+  PowerIcon as PowerOff,
+  TagIcon as Tag,
+  TrashIcon as Trash2,
+} from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

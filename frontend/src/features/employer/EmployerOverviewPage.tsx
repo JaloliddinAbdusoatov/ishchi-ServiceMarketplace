@@ -1,7 +1,13 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { FileText, FolderKanban, Mail, PlusCircle, Star } from "lucide-react";
+import {
+  FileTextIcon as FileText,
+  FolderOpenIcon as FolderKanban,
+  EnvelopeIcon as Mail,
+  PlusCircleIcon as PlusCircle,
+  StarIcon as Star,
+} from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,7 +26,7 @@ export function EmployerOverviewPage() {
   if (statsQuery.isLoading) {
     return (
       <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="stats-grid grid grid-cols-2 gap-3 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-28" />
           ))}
@@ -40,13 +46,13 @@ export function EmployerOverviewPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{t("employer.dashboardTitle")}</h1>
-        <Button asChild className="gap-2"><Link to="/employer/orders/new">
+        <Button asChild className="hidden gap-2 lg:inline-flex"><Link to="/employer/orders/new">
             <PlusCircle className="h-4 w-4" />
             {t("nav.createOrder")}
           </Link></Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stats-grid grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
           {
             to: "/employer/orders",
@@ -67,19 +73,19 @@ export function EmployerOverviewPage() {
             label: t("employer.pendingInvsStat"),
             value: stats.pending_invitations_sent,
             icon: Mail,
-            color: "text-indigo-600",
+            color: "text-primary",
           },
           {
             to: "/employer/reviews",
             label: t("employer.employerRatingStat"),
             value: `${Number(stats.rating_avg || 0).toFixed(1)} (${stats.review_count})`,
             icon: Star,
-            color: "text-emerald-600",
+            color: "text-primary",
           },
         ].map((card) => {
           const Icon = card.icon;
           return (
-            <Link key={card.to} to={card.to} className="flex items-center justify-between gap-2 rounded-xl border bg-card p-4 shadow-sm hover:border-primary">
+            <Link key={card.to} to={card.to} className="ui-card flex items-center justify-between gap-2 rounded-[18px] border bg-card p-5 hover:border-primary">
               <div>
                 <p className="text-xs text-muted-foreground">{card.label}</p>
                 <p className="mt-1 text-2xl font-bold">{card.value}</p>

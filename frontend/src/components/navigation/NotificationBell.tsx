@@ -2,7 +2,11 @@ import { notificationText } from "@/lib/notificationText";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Check, CheckCheck } from "lucide-react";
+import {
+  BellIcon as Bell,
+  CheckIcon as Check,
+  ChecksIcon as CheckCheck,
+} from "@/components/ui/icons";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { notificationsApi } from "@/services/api";

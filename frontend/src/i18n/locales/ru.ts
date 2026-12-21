@@ -90,6 +90,12 @@ const ru = {
     rateLimited: "Слишком много попыток. Подождите и повторите попытку.",
   },
   nav: {
+    shortUsers: "Люди",
+    shortApplications: "Заявки",
+    shortHome: "Главная",
+    shortJobs: "Заказы",
+    shortChat: "Чат",
+    more: "Ещё",
     openMenu: "Открыть меню",
     closeMenu: "Закрыть меню",
     mainNavigation: "Основная навигация",

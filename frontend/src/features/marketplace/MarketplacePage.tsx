@@ -1,13 +1,18 @@
+import { MagnifyingGlassIcon, TagIcon, MapPinIcon, MoneyIcon, BriefcaseIcon, SortAscendingIcon, StarIcon, ClockIcon } from "@/components/ui/icons";
+import { FloatingField } from "@/components/ui/FloatingField";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { LayoutGrid, List, Search, SlidersHorizontal } from "lucide-react";
+import {
+  GridFourIcon as LayoutGrid,
+  ListIcon as List,
+  SlidersHorizontalIcon as SlidersHorizontal,
+} from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -233,119 +238,124 @@ export function MarketplacePage({ defaultTab = "orders" }: { defaultTab?: "order
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="mkt-search">{t("common.search")}</Label>
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <FloatingField htmlFor="mkt-search" icon={MagnifyingGlassIcon} label={t("common.search")}>
               <Input
                 id="mkt-search"
-                className="pl-8"
                 value={search}
                 onChange={(e) => updateParam("search", e.target.value)}
                 placeholder={t("landing.searchPlaceholder")}
               />
-            </div>
+            </FloatingField>
           </div>
 
           <div id="advanced-filters" className={filtersOpen ? "space-y-4" : "hidden space-y-4 lg:block"}>
           <div className="space-y-1.5">
-            <Label htmlFor="mkt-cat">{t("marketplace.category")}</Label>
-            <NativeSelect
-              id="mkt-cat"
-              value={category}
-              onChange={(e) => updateParam("category", e.target.value)}
-            >
-              <option value="">{t("common.all")}</option>
-              {flatCategories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </NativeSelect>
+            <FloatingField htmlFor="mkt-cat" icon={TagIcon} label={t("marketplace.category")}>
+              <NativeSelect
+                id="mkt-cat"
+                value={category}
+                onChange={(e) => updateParam("category", e.target.value)}
+              >
+                <option value="">{t("common.all")}</option>
+                {flatCategories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FloatingField>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
             <div className="space-y-1.5">
-              <Label htmlFor="mkt-loc">{t("marketplace.location")}</Label>
-              <Input
-                id="mkt-loc"
-                value={location}
-                onChange={(e) => updateParam("location", e.target.value)}
-                placeholder="Toshkent"
-              />
+              <FloatingField htmlFor="mkt-loc" icon={MapPinIcon} label={t("marketplace.location")}>
+                <Input
+                  id="mkt-loc"
+                  value={location}
+                  onChange={(e) => updateParam("location", e.target.value)}
+                  placeholder="Toshkent"
+                />
+              </FloatingField>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="mkt-dist">{t("marketplace.district")}</Label>
-              <Input
-                id="mkt-dist"
-                value={district}
-                onChange={(e) => updateParam("district", e.target.value)}
-                placeholder="Chilonzor"
-              />
+              <FloatingField htmlFor="mkt-dist" icon={MapPinIcon} label={t("marketplace.district")}>
+                <Input
+                  id="mkt-dist"
+                  value={district}
+                  onChange={(e) => updateParam("district", e.target.value)}
+                  placeholder="Chilonzor"
+                />
+              </FloatingField>
             </div>
           </div>
 
           {activeTab === "orders" ? (
             <>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
                 <div className="space-y-1.5">
-                  <Label htmlFor="mkt-bmin">{t("marketplace.budgetMin")}</Label>
-                  <Input
-                    id="mkt-bmin"
-                    type="number"
-                    value={budgetMin}
-                    onChange={(e) => updateParam("budget_min", e.target.value)}
-                  />
+                  <FloatingField htmlFor="mkt-bmin" icon={MoneyIcon} label={t("marketplace.budgetMin")}>
+                    <Input
+                      placeholder=" " id="mkt-bmin"
+                      type="number"
+                      value={budgetMin}
+                      onChange={(e) => updateParam("budget_min", e.target.value)}
+                    />
+                  </FloatingField>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="mkt-bmax">{t("marketplace.budgetMax")}</Label>
-                  <Input
-                    id="mkt-bmax"
-                    type="number"
-                    value={budgetMax}
-                    onChange={(e) => updateParam("budget_max", e.target.value)}
-                  />
+                  <FloatingField htmlFor="mkt-bmax" icon={MoneyIcon} label={t("marketplace.budgetMax")}>
+                    <Input
+                      placeholder=" " id="mkt-bmax"
+                      type="number"
+                      value={budgetMax}
+                      onChange={(e) => updateParam("budget_max", e.target.value)}
+                    />
+                  </FloatingField>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="mkt-btype">{t("marketplace.budgetType")}</Label>
-                <NativeSelect
-                  id="mkt-btype"
-                  value={budgetType}
-                  onChange={(e) => updateParam("budget_type", e.target.value)}
-                >
-                  <option value="">{t("common.all")}</option>
-                  <option value="FIXED">{t("statuses.FIXED")}</option>
-                  <option value="HOURLY">{t("statuses.HOURLY")}</option>
-                  <option value="NEGOTIABLE">{t("statuses.NEGOTIABLE")}</option>
-                </NativeSelect>
+                <FloatingField htmlFor="mkt-btype" icon={MoneyIcon} label={t("marketplace.budgetType")}>
+                  <NativeSelect
+                    id="mkt-btype"
+                    value={budgetType}
+                    onChange={(e) => updateParam("budget_type", e.target.value)}
+                  >
+                    <option value="">{t("common.all")}</option>
+                    <option value="FIXED">{t("statuses.FIXED")}</option>
+                    <option value="HOURLY">{t("statuses.HOURLY")}</option>
+                    <option value="NEGOTIABLE">{t("statuses.NEGOTIABLE")}</option>
+                  </NativeSelect>
+                </FloatingField>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="mkt-wtype">{t("marketplace.workType")}</Label>
-                <NativeSelect
-                  id="mkt-wtype"
-                  value={workType}
-                  onChange={(e) => updateParam("work_type", e.target.value)}
-                >
-                  <option value="">{t("common.all")}</option>
-                  <option value="ONSITE">{t("statuses.ONSITE")}</option>
-                  <option value="REMOTE">{t("statuses.REMOTE")}</option>
-                  <option value="HYBRID">{t("statuses.HYBRID")}</option>
-                </NativeSelect>
+                <FloatingField htmlFor="mkt-wtype" icon={BriefcaseIcon} label={t("marketplace.workType")}>
+                  <NativeSelect
+                    id="mkt-wtype"
+                    value={workType}
+                    onChange={(e) => updateParam("work_type", e.target.value)}
+                  >
+                    <option value="">{t("common.all")}</option>
+                    <option value="ONSITE">{t("statuses.ONSITE")}</option>
+                    <option value="REMOTE">{t("statuses.REMOTE")}</option>
+                    <option value="HYBRID">{t("statuses.HYBRID")}</option>
+                  </NativeSelect>
+                </FloatingField>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="mkt-sort-o">{t("marketplace.sortBy")}</Label>
-                <NativeSelect
-                  id="mkt-sort-o"
-                  value={ordering}
-                  onChange={(e) => updateParam("ordering", e.target.value)}
-                >
-                  <option value="-created_at">{t("marketplace.sortNewest")}</option>
-                  <option value="-budget">{t("marketplace.sortBudgetDesc")}</option>
-                  <option value="budget">{t("marketplace.sortBudgetAsc")}</option>
-                </NativeSelect>
+                <FloatingField htmlFor="mkt-sort-o" icon={SortAscendingIcon} label={t("marketplace.sortBy")}>
+                  <NativeSelect
+                    id="mkt-sort-o"
+                    value={ordering}
+                    onChange={(e) => updateParam("ordering", e.target.value)}
+                  >
+                    <option value="-created_at">{t("marketplace.sortNewest")}</option>
+                    <option value="-budget">{t("marketplace.sortBudgetDesc")}</option>
+                    <option value="budget">{t("marketplace.sortBudgetAsc")}</option>
+                  </NativeSelect>
+                </FloatingField>
               </div>
             </>
           ) : (
@@ -368,52 +378,56 @@ export function MarketplacePage({ defaultTab = "orders" }: { defaultTab?: "order
                 <span>{t("marketplace.availableOnly")}</span>
               </label>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
                 <div className="space-y-1.5">
-                  <Label htmlFor="mkt-rating">{t("marketplace.minRating")}</Label>
-                  <Input
-                    id="mkt-rating"
-                    type="number"
-                    step="0.5"
-                    min="0"
-                    max="5"
-                    value={minRating}
-                    onChange={(e) => updateParam("min_rating", e.target.value)}
-                  />
+                  <FloatingField htmlFor="mkt-rating" icon={StarIcon} label={t("marketplace.minRating")}>
+                    <Input
+                      placeholder=" " id="mkt-rating"
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="5"
+                      value={minRating}
+                      onChange={(e) => updateParam("min_rating", e.target.value)}
+                    />
+                  </FloatingField>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="mkt-exp">{t("marketplace.minExperience")}</Label>
-                  <Input
-                    id="mkt-exp"
-                    type="number"
-                    min="0"
-                    value={minExperience}
-                    onChange={(e) => updateParam("min_experience", e.target.value)}
-                  />
+                  <FloatingField htmlFor="mkt-exp" icon={ClockIcon} label={t("marketplace.minExperience")}>
+                    <Input
+                      placeholder=" " id="mkt-exp"
+                      type="number"
+                      min="0"
+                      value={minExperience}
+                      onChange={(e) => updateParam("min_experience", e.target.value)}
+                    />
+                  </FloatingField>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="mkt-hr">{t("marketplace.maxHourlyRate")}</Label>
-                <Input
-                  id="mkt-hr"
-                  type="number"
-                  value={maxHourlyRate}
-                  onChange={(e) => updateParam("max_hourly_rate", e.target.value)}
-                />
+                <FloatingField htmlFor="mkt-hr" icon={MoneyIcon} label={t("marketplace.maxHourlyRate")}>
+                  <Input
+                    placeholder=" " id="mkt-hr"
+                    type="number"
+                    value={maxHourlyRate}
+                    onChange={(e) => updateParam("max_hourly_rate", e.target.value)}
+                  />
+                </FloatingField>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="mkt-sort-w">{t("marketplace.sortBy")}</Label>
-                <NativeSelect
-                  id="mkt-sort-w"
-                  value={ordering}
-                  onChange={(e) => updateParam("ordering", e.target.value)}
-                >
-                  <option value="-rating_avg">{t("marketplace.sortRatingDesc")}</option>
-                  <option value="-experience_years">{t("marketplace.sortExpDesc")}</option>
-                  <option value="hourly_rate">{t("marketplace.sortBudgetAsc")}</option>
-                </NativeSelect>
+                <FloatingField htmlFor="mkt-sort-w" icon={SortAscendingIcon} label={t("marketplace.sortBy")}>
+                  <NativeSelect
+                    id="mkt-sort-w"
+                    value={ordering}
+                    onChange={(e) => updateParam("ordering", e.target.value)}
+                  >
+                    <option value="-rating_avg">{t("marketplace.sortRatingDesc")}</option>
+                    <option value="-experience_years">{t("marketplace.sortExpDesc")}</option>
+                    <option value="hourly_rate">{t("marketplace.sortBudgetAsc")}</option>
+                  </NativeSelect>
+                </FloatingField>
               </div>
             </>
           )}

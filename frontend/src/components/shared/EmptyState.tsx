@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { Inbox } from "lucide-react";
+import {
+  TrayIcon as Inbox,
+} from "@/components/ui/icons";
 import { Card } from "@/components/ui/card";
 
 interface EmptyStateProps {

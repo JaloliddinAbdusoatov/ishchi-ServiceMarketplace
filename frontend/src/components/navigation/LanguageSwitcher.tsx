@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { Globe } from "lucide-react";
+import {
+  GlobeIcon as Globe,
+} from "@/components/ui/icons";
 import { useUIStore, type SupportedLang } from "@/stores/uiStore";
 
 const LANGS: Array<{ code: SupportedLang; label: string }> = [

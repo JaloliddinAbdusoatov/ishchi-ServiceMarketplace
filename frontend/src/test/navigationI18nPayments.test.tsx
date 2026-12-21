@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Navbar } from "@/components/navigation/Navbar";
+import { MobileDock } from "@/components/navigation/MobileDock";
 import { PaymentsPage } from "@/features/marketplace/PaymentsPage";
 import { notificationsApi, systemApi } from "@/services/api";
 import { useAuthStore } from "@/stores/authStore";
@@ -29,6 +30,28 @@ const adminUser: UserSummary = {
 };
 
 describe("Navigation, Trilingual i18n Switcher, and Disabled Payments Notice", () => {
+  it.each([
+    ["EMPLOYER", "/employer/orders/new"],
+    ["WORKER", "/marketplace?tab=orders"],
+  ] as const)("routes the mobile action for %s and closes the additional menu", async (mode, href) => {
+    const actor = userEvent.setup();
+    useAuthStore.setState({ user: { ...adminUser, role: mode, is_employer: true, is_worker: true } });
+    const { container } = renderWithProviders(<MobileDock mode={mode} />);
+    expect(container.querySelector(".dock-action")).toHaveAttribute("href", href);
+    await actor.click(screen.getByRole("button", { name: "Yana" }));
+    expect(screen.getByRole("dialog")).toBeVisible();
+    await actor.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("opens management links from the admin mobile action", async () => {
+    useAuthStore.setState({ user: adminUser });
+    const { container } = renderWithProviders(<MobileDock />);
+    await userEvent.click(container.querySelector<HTMLButtonElement>(".dock-action")!);
+    expect(screen.getByRole("dialog").querySelector('a[href="/admin/verification"]')).toBeTruthy();
+    expect(container.querySelector('a[href="/employer/orders/new"]')).toBeNull();
+  });
+
   it("switches UI text dynamically between Uzbek, Russian, and English and renders Admin navbar items", async () => {
     const user = userEvent.setup();
     vi.spyOn(notificationsApi, "list").mockResolvedValue({

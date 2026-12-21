@@ -90,6 +90,12 @@ const en = {
     rateLimited: "Too many attempts. Please wait before trying again.",
   },
   nav: {
+    shortUsers: "Users",
+    shortApplications: "Applied",
+    shortHome: "Home",
+    shortJobs: "Jobs",
+    shortChat: "Chat",
+    more: "More",
     openMenu: "Open menu",
     closeMenu: "Close menu",
     mainNavigation: "Main navigation",

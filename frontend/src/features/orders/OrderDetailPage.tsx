@@ -4,17 +4,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
-  Briefcase,
-  Calendar,
-  CheckCircle2,
-  CreditCard,
-  Flag,
-  MapPin,
-  MessageSquare,
-  ShieldCheck,
-  Star,
-  XCircle,
-} from "lucide-react";
+  BriefcaseIcon as Briefcase,
+  CalendarIcon as Calendar,
+  CheckCircleIcon as CheckCircle2,
+  CreditCardIcon as CreditCard,
+  FlagIcon as Flag,
+  MapPinIcon as MapPin,
+  ChatCircleIcon as MessageSquare,
+  ShieldCheckIcon as ShieldCheck,
+  StarIcon as Star,
+  XCircleIcon as XCircle,
+} from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

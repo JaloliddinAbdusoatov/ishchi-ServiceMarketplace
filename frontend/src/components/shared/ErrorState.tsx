@@ -1,4 +1,6 @@
-import { AlertTriangle } from "lucide-react";
+import {
+  WarningIcon as AlertTriangle,
+} from "@/components/ui/icons";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

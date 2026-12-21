@@ -90,6 +90,12 @@ const uz = {
     rateLimited: "Juda ko'p urinish bo'ldi. Biroz kutib, qayta urinib ko'ring.",
   },
   nav: {
+    shortUsers: "A’zolar",
+    shortApplications: "Arizalar",
+    shortHome: "Bosh",
+    shortJobs: "Ishlar",
+    shortChat: "Chat",
+    more: "Yana",
     openMenu: "Menyuni ochish",
     closeMenu: "Menyuni yopish",
     mainNavigation: "Asosiy navigatsiya",

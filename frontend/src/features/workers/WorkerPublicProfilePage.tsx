@@ -5,16 +5,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
-  Briefcase,
-  ExternalLink,
-  Flag,
-  Heart,
-  Mail,
-  MapPin,
-  Phone,
-  Layers,
-  Star,
-} from "lucide-react";
+  BriefcaseIcon as Briefcase,
+  ArrowSquareOutIcon as ExternalLink,
+  FlagIcon as Flag,
+  HeartIcon as Heart,
+  EnvelopeIcon as Mail,
+  MapPinIcon as MapPin,
+  PhoneIcon as Phone,
+  StackIcon as Layers,
+  StarIcon as Star,
+} from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

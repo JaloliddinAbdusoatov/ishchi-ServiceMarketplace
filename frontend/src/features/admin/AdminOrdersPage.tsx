@@ -3,7 +3,10 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Briefcase, Search } from "lucide-react";
+import {
+  BriefcaseIcon as Briefcase,
+  MagnifyingGlassIcon as Search,
+} from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";

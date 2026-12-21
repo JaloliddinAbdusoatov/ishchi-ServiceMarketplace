@@ -1,3 +1,4 @@
+import { BriefcaseIcon } from "@/components/ui/icons";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -10,7 +11,7 @@ export function Footer() {
         <div>
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold">
-              I
+              <BriefcaseIcon />
             </div>
             <span className="text-lg font-bold">{t("brand.name")}</span>
           </div>

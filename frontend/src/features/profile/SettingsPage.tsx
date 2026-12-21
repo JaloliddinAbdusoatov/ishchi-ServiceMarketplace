@@ -3,7 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { AlertTriangle, Briefcase, KeyRound, LogOut, ShieldAlert, UserCog } from "lucide-react";
+import {
+  WarningIcon as AlertTriangle,
+  BriefcaseIcon as Briefcase,
+  KeyIcon as KeyRound,
+  SignOutIcon as LogOut,
+  ShieldWarningIcon as ShieldAlert,
+  UserGearIcon as UserCog,
+} from "@/components/ui/icons";
 import { LanguageSwitcher } from "@/components/navigation/LanguageSwitcher";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Button } from "@/components/ui/button";

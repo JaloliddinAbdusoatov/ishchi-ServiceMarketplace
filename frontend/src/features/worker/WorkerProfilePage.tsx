@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Plus, ShieldCheck, Trash2, Upload } from "lucide-react";
+import {
+  PlusIcon as Plus,
+  ShieldCheckIcon as ShieldCheck,
+  TrashIcon as Trash2,
+  UploadIcon as Upload,
+} from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";

@@ -1,3 +1,5 @@
+import { UsersIcon, TextTIcon, TagIcon, CheckCircleIcon, TextAlignLeftIcon, MoneyIcon, BriefcaseIcon, MapPinIcon, CalendarIcon } from "@/components/ui/icons";
+import { FloatingField } from "@/components/ui/FloatingField";
 import { directOrdersEnabled } from "@/lib/features";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -172,13 +174,15 @@ function OrderForm({ id, recipient }: { id?: string; recipient: string | null })
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           {imageUploadFailed && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm text-destructive">{t("employer.imageUploadFailed")}</p>}
           <div className="space-y-1.5">
-            <Label htmlFor="ord-capacity">{t("employer.capacityLabel")}</Label>
-            <Input id="ord-capacity" readOnly={Boolean(recipient)} type="number" min={1} max={50} {...register("capacity")} />
+            <FloatingField htmlFor="ord-capacity" icon={UsersIcon} label={t("employer.capacityLabel")}>
+              <Input placeholder=" " id="ord-capacity" readOnly={Boolean(recipient)} type="number" min={1} max={50} {...register("capacity")} />
+            </FloatingField>
             {errors.capacity && <p role="alert" className="text-xs text-destructive">{t("validation.capacityRange")}</p>}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="ord-title">{t("employer.orderTitleLabel")}</Label>
-            <Input id="ord-title" {...register("title")} />
+            <FloatingField htmlFor="ord-title" icon={TextTIcon} label={t("employer.orderTitleLabel")}>
+              <Input placeholder=" " id="ord-title" {...register("title")} />
+            </FloatingField>
             {errors.title && (
               <p className="text-xs text-destructive">{t("validation.minChars", { min: 3 })}</p>
             )}
@@ -186,15 +190,16 @@ function OrderForm({ id, recipient }: { id?: string; recipient: string | null })
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="ord-cat">{t("marketplace.category")}</Label>
-              <NativeSelect id="ord-cat" disabled={catsQuery.isPending || catsQuery.isError} {...register("category")}>
-                <option value="">-- {t("marketplace.category")} --</option>
-                {(catsQuery.data?.results || []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {getLocalizedCategoryName(c, i18n.language)}
-                  </option>
-                ))}
-              </NativeSelect>
+              <FloatingField htmlFor="ord-cat" icon={TagIcon} label={t("marketplace.category")}>
+                <NativeSelect id="ord-cat" disabled={catsQuery.isPending || catsQuery.isError} {...register("category")}>
+                  <option value="">-- {t("marketplace.category")} --</option>
+                  {(catsQuery.data?.results || []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {getLocalizedCategoryName(c, i18n.language)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </FloatingField>
               {catsQuery.isError && <ErrorState onRetry={() => void catsQuery.refetch()} />}
               {catsQuery.isSuccess && !catsQuery.data.results.length && <p role="status" className="text-sm text-muted-foreground">{t("employer.noCategories")}</p>}
               {errors.category && (
@@ -204,18 +209,20 @@ function OrderForm({ id, recipient }: { id?: string; recipient: string | null })
 
             {!isEdit && !recipient && (
               <div className="space-y-1.5">
-                <Label htmlFor="ord-status">{t("common.status")}</Label>
-                <NativeSelect id="ord-status" {...register("status")}>
-                  <option value="PUBLISHED">{t("employer.publishImmediately")}</option>
-                  <option value="DRAFT">{t("employer.saveAsDraft")}</option>
-                </NativeSelect>
+                <FloatingField htmlFor="ord-status" icon={CheckCircleIcon} label={t("common.status")}>
+                  <NativeSelect id="ord-status" {...register("status")}>
+                    <option value="PUBLISHED">{t("employer.publishImmediately")}</option>
+                    <option value="DRAFT">{t("employer.saveAsDraft")}</option>
+                  </NativeSelect>
+                </FloatingField>
               </div>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="ord-desc">{t("employer.orderDescLabel")}</Label>
-            <Textarea id="ord-desc" rows={4} {...register("description")} />
+            <FloatingField htmlFor="ord-desc" icon={TextAlignLeftIcon} label={t("employer.orderDescLabel")}>
+              <Textarea placeholder=" " id="ord-desc" rows={4} {...register("description")} />
+            </FloatingField>
             {errors.description && (
               <p className="text-xs text-destructive">{t("validation.minChars", { min: 10 })}</p>
             )}
@@ -223,56 +230,64 @@ function OrderForm({ id, recipient }: { id?: string; recipient: string | null })
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ord-budget">{t("employer.budgetLabel")}</Label>
-              <Input id="ord-budget" type="number" step="0.01" min="0.01" inputMode="decimal" {...register("budget")} />
+              <FloatingField htmlFor="ord-budget" icon={MoneyIcon} label={t("employer.budgetLabel")}>
+                <Input placeholder=" " id="ord-budget" type="number" step="0.01" min="0.01" inputMode="decimal" {...register("budget")} />
+              </FloatingField>
               {errors.budget && (
                 <p className="text-xs text-destructive">{t("validation.positiveNumber")}</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="ord-btype">{t("marketplace.budgetType")}</Label>
-              <NativeSelect id="ord-btype" {...register("budget_type")}>
-                <option value="FIXED">{t("statuses.FIXED")}</option>
-                <option value="HOURLY">{t("statuses.HOURLY")}</option>
-                <option value="NEGOTIABLE">{t("statuses.NEGOTIABLE")}</option>
-              </NativeSelect>
+              <FloatingField htmlFor="ord-btype" icon={MoneyIcon} label={t("marketplace.budgetType")}>
+                <NativeSelect id="ord-btype" {...register("budget_type")}>
+                  <option value="FIXED">{t("statuses.FIXED")}</option>
+                  <option value="HOURLY">{t("statuses.HOURLY")}</option>
+                  <option value="NEGOTIABLE">{t("statuses.NEGOTIABLE")}</option>
+                </NativeSelect>
+              </FloatingField>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="ord-wtype">{t("marketplace.workType")}</Label>
-              <NativeSelect id="ord-wtype" {...register("work_type")}>
-                <option value="ONSITE">{t("statuses.ONSITE")}</option>
-                <option value="REMOTE">{t("statuses.REMOTE")}</option>
-                <option value="HYBRID">{t("statuses.HYBRID")}</option>
-              </NativeSelect>
+              <FloatingField htmlFor="ord-wtype" icon={BriefcaseIcon} label={t("marketplace.workType")}>
+                <NativeSelect id="ord-wtype" {...register("work_type")}>
+                  <option value="ONSITE">{t("statuses.ONSITE")}</option>
+                  <option value="REMOTE">{t("statuses.REMOTE")}</option>
+                  <option value="HYBRID">{t("statuses.HYBRID")}</option>
+                </NativeSelect>
+              </FloatingField>
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ord-loc">{t("marketplace.location")}</Label>
-              <Input id="ord-loc" {...register("location")} />
+              <FloatingField htmlFor="ord-loc" icon={MapPinIcon} label={t("marketplace.location")}>
+                <Input placeholder=" " id="ord-loc" {...register("location")} />
+              </FloatingField>
               {errors.location && <p role="alert" className="text-xs text-destructive">{t("validation.requiredField")}</p>}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ord-dist">{t("marketplace.district")}</Label>
-              <Input id="ord-dist" {...register("district")} />
+              <FloatingField htmlFor="ord-dist" icon={MapPinIcon} label={t("marketplace.district")}>
+                <Input placeholder=" " id="ord-dist" {...register("district")} />
+              </FloatingField>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ord-addr">{t("employer.addressLabel")}</Label>
-              <Input id="ord-addr" {...register("address")} />
+              <FloatingField htmlFor="ord-addr" icon={MapPinIcon} label={t("employer.addressLabel")}>
+                <Input placeholder=" " id="ord-addr" {...register("address")} />
+              </FloatingField>
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ord-start">{t("employer.startDateLabel")}</Label>
-              <Input id="ord-start" type="date" {...register("start_date")} />
+              <FloatingField htmlFor="ord-start" icon={CalendarIcon} label={t("employer.startDateLabel")}>
+                <Input placeholder=" " id="ord-start" type="date" {...register("start_date")} />
+              </FloatingField>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ord-dead">{t("employer.deadlineLabel")}</Label>
-              <Input id="ord-dead" type="date" {...register("deadline")} />
+              <FloatingField htmlFor="ord-dead" icon={CalendarIcon} label={t("employer.deadlineLabel")}>
+                <Input placeholder=" " id="ord-dead" type="date" {...register("deadline")} />
+              </FloatingField>
             </div>
             <div className="space-y-1.5">
               {!recipient && <><Label htmlFor="ord-img">{t("employer.imageLabel")} ({t("common.optional")})</Label>

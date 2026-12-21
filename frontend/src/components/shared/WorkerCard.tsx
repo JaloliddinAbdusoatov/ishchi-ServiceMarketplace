@@ -1,5 +1,10 @@
 import { Link } from "react-router-dom";
-import { Heart, MapPin, ShieldCheck, Star } from "lucide-react";
+import {
+  HeartIcon as Heart,
+  MapPinIcon as MapPin,
+  ShieldCheckIcon as ShieldCheck,
+  StarIcon as Star,
+} from "@/components/ui/icons";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -30,11 +35,11 @@ export function WorkerCard({
         : t(`statuses.${worker.pricing_type}`, worker.pricing_type);
 
   return (
-    <Card className="group flex flex-col justify-between p-5 transition-colors hover:border-primary/40 hover:shadow-md">
+    <Card className="listing group flex flex-col justify-between p-5">
       <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <UserAvatar src={worker.photo} name={worker.full_name} className="h-12 w-12" />
+        <div className="listing-head flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <UserAvatar src={worker.photo} name={worker.full_name} className="h-12 w-12 bg-emerald-100 text-emerald-900" />
             <div>
               <Link
                 to={`/workers/${worker.id}`}
@@ -44,8 +49,7 @@ export function WorkerCard({
                 {worker.is_verified && (
                   <ShieldCheck
                     className="h-4 w-4 text-emerald-600 shrink-0"
-                    aria-pressed={isFavorite}
-              aria-label={t("statuses.VERIFIED")}
+                    aria-label={t("statuses.VERIFIED")}
                   />
                 )}
               </Link>
@@ -64,6 +68,7 @@ export function WorkerCard({
           {onToggleFavorite && (
             <button
               type="button"
+              aria-pressed={isFavorite}
               onClick={() => onToggleFavorite(worker.id)}
               aria-label={
                 isFavorite ? t("marketplace.removeFavorite") : t("marketplace.addFavorite")
@@ -101,19 +106,19 @@ export function WorkerCard({
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-y-2 gap-2 border-t pt-3">
+      <div className="listing-footer mt-4 flex flex-wrap items-center justify-between">
         <div>
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
             <MapPin className="h-3.5 w-3.5 text-primary/70" />
             {worker.location || "—"}
           </span>
-          <p className="text-lg font-bold tabular-nums text-foreground">{priceDisplay}</p>
+          <p className="text-lg font-bold tabular-nums text-primary">{priceDisplay}</p>
         </div>
         <div className="flex items-center gap-2">
           {actionSlot}
           <Link
             to={`/workers/${worker.id}`}
-            className="text-xs font-medium text-primary hover:underline"
+            className="ui-gradient inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold"
           >
             {t("common.details")} →
           </Link>

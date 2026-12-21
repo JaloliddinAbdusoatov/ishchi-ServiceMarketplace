@@ -2,15 +2,15 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
-  Bell,
-  Briefcase,
-  CheckCircle2,
-  FileText,
-  Mail,
-  Search,
-  ShieldCheck,
-  Star,
-} from "lucide-react";
+  BellIcon as Bell,
+  BriefcaseIcon as Briefcase,
+  CheckCircleIcon as CheckCircle2,
+  FileTextIcon as FileText,
+  EnvelopeIcon as Mail,
+  MagnifyingGlassIcon as Search,
+  ShieldCheckIcon as ShieldCheck,
+  StarIcon as Star,
+} from "@/components/ui/icons";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,7 +31,7 @@ export function WorkerOverviewPage() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-24" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="stats-grid grid grid-cols-2 gap-3 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-28" />
           ))}
@@ -67,7 +67,7 @@ export function WorkerOverviewPage() {
         <Card className="border-blue-200 bg-blue-50/50 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <ShieldCheck className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+              <ShieldCheck className="h-5 w-5 text-primary dark:text-blue-400 shrink-0 mt-0.5" />
               <p className="text-sm text-blue-950 dark:text-blue-200">
                 {stats.verification_status === "PENDING"
                   ? t("worker.verificationBannerPending")
@@ -84,13 +84,13 @@ export function WorkerOverviewPage() {
       )}
 
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stats-grid grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
           {
             label: t("landing.statsCompleted"),
             value: stats.completed_orders_count,
             icon: CheckCircle2,
-            color: "text-emerald-600",
+            color: "text-primary",
           },
           {
             label: t("admin.activeOrders"),
@@ -102,7 +102,7 @@ export function WorkerOverviewPage() {
             label: t("nav.invitations"),
             value: stats.pending_invitations_count,
             icon: Mail,
-            color: "text-indigo-600",
+            color: "text-primary",
           },
           {
             label: t("reviews.title"),

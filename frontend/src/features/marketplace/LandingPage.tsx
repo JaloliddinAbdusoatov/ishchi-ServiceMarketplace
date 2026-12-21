@@ -2,7 +2,13 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, BriefcaseBusiness, Layers, Search, Users } from "lucide-react";
+import {
+  ArrowRightIcon as ArrowRight,
+  BriefcaseIcon as BriefcaseBusiness,
+  StackIcon as Layers,
+  MagnifyingGlassIcon as Search,
+  UsersIcon as Users,
+} from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -54,14 +60,14 @@ export function LandingPage() {
       <section className="container pt-4 sm:pt-7">
         <div className="hero-panel">
           <div className="hero-copy">
-            <p className="text-sm font-semibold tracking-wide text-indigo-200">{t("landing.heroBadge")}</p>
+            <p className="text-sm font-semibold tracking-wide text-emerald-300">{t("landing.heroBadge")}</p>
             <h1>{t("landing.heroTitle")}</h1>
-            <p className="max-w-xl text-base leading-relaxed text-indigo-100 sm:text-lg">{t("landing.heroSubtitle")}</p>
+            <p className="max-w-xl text-base leading-relaxed text-slate-200 sm:text-lg">{t("landing.heroSubtitle")}</p>
             <div className="mt-3 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="bg-white text-indigo-950 hover:bg-indigo-100">
+              <Button asChild size="lg">
                 <Link to="/marketplace?tab=orders"><BriefcaseBusiness size={18} />{t("landing.ctaFindWork")}</Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="border-indigo-300 bg-transparent text-white hover:bg-white hover:text-indigo-950">
+              <Button asChild size="lg" variant="outline" className="border-slate-400 bg-transparent text-white hover:bg-white hover:text-slate-950">
                 <Link to="/marketplace?tab=workers"><Users size={18} />{t("landing.ctaFindWorkers")}</Link>
               </Button>
             </div>

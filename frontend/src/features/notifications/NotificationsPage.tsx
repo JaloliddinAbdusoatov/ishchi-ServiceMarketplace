@@ -4,7 +4,11 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Bell, CheckCheck, Trash2 } from "lucide-react";
+import {
+  BellIcon as Bell,
+  ChecksIcon as CheckCheck,
+  TrashIcon as Trash2,
+} from "@/components/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
+import {
+  XIcon as X,
+} from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 export const Dialog = DialogPrimitive.Root;
