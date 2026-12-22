@@ -1,5 +1,6 @@
 from decimal import Decimal
 import factory
+import numpy as np
 import pytest
 from django.core.cache import cache, caches
 from rest_framework.test import APIClient
@@ -9,6 +10,14 @@ from apps.accounts.services.auth_service import generate_jwt_pair
 from apps.categories.models import Category
 from apps.orders.models import BudgetType, OrderStatus, ServiceOrder, WorkType
 from apps.profiles.models import EmployerProfile, EmployerType, VerificationStatus, WorkerProfile
+
+
+def image_bytes(extension=".png"):
+    import cv2
+
+    success, encoded = cv2.imencode(extension, np.zeros((2, 2, 3), dtype=np.uint8))
+    assert success
+    return encoded.tobytes()
 
 
 def pytest_configure(config):

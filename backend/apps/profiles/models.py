@@ -35,7 +35,7 @@ class WorkerProfile(TimeStampedUUIDModel):
     full_name = models.CharField(max_length=150, db_index=True)
     bio = models.TextField(blank=True, default="")
     phone_number = models.CharField(max_length=20, blank=True, default="")
-    photo = models.ImageField(
+    photo = models.FileField(
         upload_to="workers/photos/",
         null=True,
         blank=True,
@@ -127,7 +127,7 @@ class WorkerPortfolioItem(TimeStampedUUIDModel):
     )
     title = models.CharField(max_length=150)
     description = models.TextField(blank=True, default="")
-    image = models.ImageField(
+    image = models.FileField(
         upload_to="workers/portfolio/",
         null=True,
         blank=True,
@@ -163,7 +163,7 @@ class EmployerProfile(TimeStampedUUIDModel):
     bio = models.TextField(blank=True, default="")
     phone_number = models.CharField(max_length=20, blank=True, default="")
     email = models.EmailField(max_length=255, null=True, blank=True)
-    photo = models.ImageField(
+    photo = models.FileField(
         upload_to="employers/photos/",
         null=True,
         blank=True,

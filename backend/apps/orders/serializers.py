@@ -5,7 +5,7 @@ from apps.orders.models import OrderImage, OrderStatus, ServiceOrder
 
 
 class OrderImageSerializer(serializers.ModelSerializer):
-    image = serializers.ImageField(validators=[validate_image_file])
+    image = serializers.FileField(validators=[validate_image_file])
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

@@ -27,7 +27,7 @@ from apps.invitations.models import OrderInvitation
 from apps.notifications.models import Notification
 from apps.orders.models import ServiceOrder
 from apps.reports.models import Report
-from tests.conftest import UserFactory
+from tests.conftest import UserFactory, image_bytes
 
 pytestmark = pytest.mark.django_db
 
@@ -327,19 +327,17 @@ def test_auth_logs_do_not_include_password_or_tokens(api_client, caplog):
 
 
 def test_order_images_obey_current_order_visibility_and_block_static_urls(auth_client, api_client, published_order, employer_pair, tmp_path):
-    from PIL import Image
-    buffer = BytesIO()
-    Image.new("RGB", (2, 2)).save(buffer, format="PNG")
+    png = image_bytes()
     owner = auth_client(employer_pair[0])
     upload_url = f"/api/v1/orders/{published_order.pk}/images/"
     with override_settings(MEDIA_ROOT=tmp_path):
-        upload = owner.post(upload_url, {"image": SimpleUploadedFile("private.png", buffer.getvalue(), content_type="image/png")}, format="multipart")
+        upload = owner.post(upload_url, {"image": SimpleUploadedFile("private.png", png, content_type="image/png")}, format="multipart")
         assert upload.status_code == 201
         url = upload.data["data"]["image"]
         assert url.startswith("/api/v1/orders/") and "/media/" not in url
         public = api_client.get(url)
         assert public.status_code == 200
-        assert b"".join(public.streaming_content) == buffer.getvalue()
+        assert b"".join(public.streaming_content) == png
         public.close()
         image = published_order.images.get()
         assert api_client.get("/media/" + image.image.name).status_code == 404
@@ -397,15 +395,12 @@ def test_moderation_closes_pending_requests_and_audits_atomically(auth_client, a
 
 
 def test_public_profile_media_is_erased_after_successful_anonymization(unverified_worker, tmp_path, django_capture_on_commit_callbacks):
-    from PIL import Image
     from apps.profiles.models import WorkerPortfolioItem
     user, worker = unverified_worker
-    buffer = BytesIO()
-    Image.new("RGB", (2, 2)).save(buffer, format="PNG")
     with override_settings(MEDIA_ROOT=tmp_path):
-        worker.photo.save("profile.png", SimpleUploadedFile("profile.png", buffer.getvalue()), save=True)
+        worker.photo.save("profile.png", SimpleUploadedFile("profile.png", image_bytes()), save=True)
         item = WorkerPortfolioItem.objects.create(worker=worker, title="Old portfolio",
-            image=SimpleUploadedFile("portfolio.png", buffer.getvalue()))
+            image=SimpleUploadedFile("portfolio.png", image_bytes()))
         names = [worker.photo.name, item.image.name]
         storage = worker.photo.storage
         with django_capture_on_commit_callbacks(execute=True) as callbacks:

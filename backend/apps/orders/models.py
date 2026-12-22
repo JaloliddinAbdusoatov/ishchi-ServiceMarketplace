@@ -184,7 +184,7 @@ class OrderImage(TimeStampedUUIDModel):
         on_delete=models.CASCADE,
         related_name="images",
     )
-    image = models.ImageField(
+    image = models.FileField(
         upload_to="orders/images/",
         validators=[validate_image_file],
     )

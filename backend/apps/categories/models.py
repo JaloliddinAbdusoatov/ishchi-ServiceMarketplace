@@ -21,7 +21,7 @@ class Category(TimeStampedUUIDModel):
     name_ru = models.CharField(max_length=120, blank=True, default="")
     name_en = models.CharField(max_length=120, blank=True, default="")
     description = models.TextField(blank=True, default="")
-    image = models.ImageField(
+    image = models.FileField(
         upload_to="categories/",
         null=True,
         blank=True,

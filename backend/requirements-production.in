@@ -6,7 +6,8 @@ django-filter==26.2
 drf-spectacular==0.30.0
 django-cors-headers==4.9.0
 django-redis==6.0.0
-pillow==13.0.0
+opencv-python-headless==5.1.0.95
+numpy==2.5.5
 psycopg[binary]==3.3.8
 redis==8.1.0
 python-dotenv==1.2.4

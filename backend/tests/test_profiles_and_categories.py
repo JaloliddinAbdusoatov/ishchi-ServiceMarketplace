@@ -1,21 +1,47 @@
-import io
 import pytest
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
-from PIL import Image
 from rest_framework import status
 
 from apps.categories.models import Category, WorkerCategory
+from apps.common.validators import validate_image_file
 from apps.notifications.models import Notification
-from tests.conftest import CategoryFactory
+from tests.conftest import CategoryFactory, image_bytes
 
 
 def make_test_image_file(name="avatar.png"):
-    buf = io.BytesIO()
-    img = Image.new("RGB", (50, 50), color="blue")
-    img.save(buf, format="PNG")
-    buf.seek(0)
-    return SimpleUploadedFile(name, buf.read(), content_type="image/png")
+    return SimpleUploadedFile(name, image_bytes(), content_type="image/png")
+
+
+@pytest.mark.parametrize(("filename", "codec"), [
+    ("avatar.jpg", ".jpg"),
+    ("avatar.jpeg", ".jpg"),
+    ("avatar.png", ".png"),
+    ("avatar.webp", ".webp"),
+])
+def test_upload_validation_accepts_supported_images_and_preserves_position(filename, codec):
+    upload = SimpleUploadedFile(filename, image_bytes(codec))
+    upload.seek(1)
+    validate_image_file(upload)
+    assert upload.tell() == 1
+
+
+@pytest.mark.parametrize("contents", [
+    b"\x89PNG\r\n\x1a\n",
+    b"not an image",
+])
+def test_upload_validation_rejects_invalid_png_and_preserves_position(contents):
+    upload = SimpleUploadedFile("avatar.png", contents)
+    upload.seek(1)
+    with pytest.raises(ValidationError):
+        validate_image_file(upload)
+    assert upload.tell() == 1
+
+
+def test_upload_validation_rejects_image_with_wrong_extension():
+    with pytest.raises(ValidationError):
+        validate_image_file(SimpleUploadedFile("avatar.jpg", image_bytes()))
 
 
 @pytest.mark.django_db

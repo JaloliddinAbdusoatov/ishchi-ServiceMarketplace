@@ -3,12 +3,20 @@ import re
 import zipfile
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from PIL import Image, UnidentifiedImageError
+
+# OpenCV reads this limit when its image codecs are first used.
+os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", "25000000")
 
 UZ_PHONE_REGEX = re.compile(r"^\+998[0-9]{9}$")
 
-ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
-ALLOWED_ATTACHMENT_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".pdf", ".doc", ".docx", ".txt"}
+IMAGE_SIGNATURES = {
+    ".jpg": b"\xff\xd8\xff",
+    ".jpeg": b"\xff\xd8\xff",
+    ".png": b"\x89PNG\r\n\x1a\n",
+    ".webp": b"RIFF",
+}
+ALLOWED_IMAGE_EXTENSIONS = frozenset(IMAGE_SIGNATURES)
+ALLOWED_ATTACHMENT_EXTENSIONS = ALLOWED_IMAGE_EXTENSIONS | {".pdf", ".doc", ".docx", ".txt"}
 
 
 def validate_uz_phone(value: str) -> str:
@@ -20,21 +28,36 @@ def validate_uz_phone(value: str) -> str:
 def validate_image_file(file_obj):
     if not file_obj:
         return
-    max_bytes = getattr(settings, "MAX_UPLOAD_IMAGE_SIZE_MB", 5) * 1024 * 1024
+    max_size_mb = getattr(settings, "MAX_UPLOAD_IMAGE_SIZE_MB", 5)
+    max_bytes = max_size_mb * 1024 * 1024
     if file_obj.size > max_bytes:
-        raise ValidationError(f"Image size must not exceed {getattr(settings, 'MAX_UPLOAD_IMAGE_SIZE_MB', 5)} MB.")
+        raise ValidationError(f"Image size must not exceed {max_size_mb} MB.")
 
     ext = os.path.splitext(file_obj.name)[1].lower()
     if ext not in ALLOWED_IMAGE_EXTENSIONS:
         raise ValidationError(f"Unsupported image extension '{ext}'. Allowed: {', '.join(sorted(ALLOWED_IMAGE_EXTENSIONS))}.")
 
+    pos = file_obj.tell()
     try:
-        pos = file_obj.tell()
-        img = Image.open(file_obj)
-        img.verify()
+        file_obj.seek(0)
+        data = file_obj.read(max_bytes + 1)
+    finally:
         file_obj.seek(pos)
-    except (UnidentifiedImageError, Exception) as exc:
+
+    if len(data) > max_bytes:
+        raise ValidationError(f"Image size must not exceed {max_size_mb} MB.")
+    if not data.startswith(IMAGE_SIGNATURES[ext]) or (ext == ".webp" and data[8:12] != b"WEBP"):
+        raise ValidationError("Uploaded file content does not match the image extension.")
+
+    import cv2
+    import numpy as np
+
+    try:
+        image = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error as exc:
         raise ValidationError("Uploaded file is not a valid image.") from exc
+    if image is None:
+        raise ValidationError("Uploaded file is not a valid image.")
 
 
 def validate_chat_attachment(file_obj):

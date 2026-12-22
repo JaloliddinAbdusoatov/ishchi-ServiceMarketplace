@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta, timezone as datetime_timezone
 import hashlib
 from importlib.util import module_from_spec, spec_from_file_location
-from io import BytesIO, StringIO
+from io import StringIO
 from pathlib import Path
 import os
 import subprocess
@@ -15,13 +15,13 @@ from django.core.management.base import CommandError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.utils import timezone
-from PIL import Image
 from redis.exceptions import ConnectionError as RedisConnectionError
 
 from apps.accounts.services.auth_service import AuthService
 from apps.common.media_erasure import process_media_erasure
 from apps.common.middleware import request_id
 from apps.common.models import MediaDeletionTask
+from tests.conftest import image_bytes
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -180,10 +180,8 @@ def test_request_ids_and_logs_do_not_trust_incoming_secrets_or_log_queries(api_c
 @pytest.mark.django_db
 def test_media_erasure_survives_storage_failure_and_retries(unverified_worker, tmp_path, django_capture_on_commit_callbacks, caplog):
     user, worker = unverified_worker
-    image = BytesIO()
-    Image.new("RGB", (2, 2)).save(image, format="PNG")
     with override_settings(MEDIA_ROOT=tmp_path):
-        worker.photo.save("erase.png", SimpleUploadedFile("erase.png", image.getvalue()), save=True)
+        worker.photo.save("erase.png", SimpleUploadedFile("erase.png", image_bytes()), save=True)
         name = worker.photo.name
         with patch("apps.common.media_erasure.default_storage.delete", side_effect=OSError("private-storage-path")):
             with django_capture_on_commit_callbacks(execute=True):
