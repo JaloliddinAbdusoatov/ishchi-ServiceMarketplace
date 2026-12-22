@@ -6,12 +6,16 @@ param(
     [string]$ProductionRoot = 'D:/ISHCHI/production',
     [string]$Python,
     [string]$OpenSSL = 'C:/Program Files/Git/usr/bin/openssl.exe',
-    [string]$Cosign = 'cosign'
+    [string]$Cosign
 )
 
 $ErrorActionPreference = 'Stop'
 if (-not $Python) {
     $Python = Join-Path $PSScriptRoot '../backend/.venv/Scripts/python.exe'
+}
+if (-not $Cosign) {
+    $installedCosign = Join-Path $ProductionRoot 'release/cosign-v3.1.6.exe'
+    $Cosign = if (Test-Path -LiteralPath $installedCosign -PathType Leaf) { $installedCosign } else { 'cosign' }
 }
 $context = 'desktop-linux'
 $project = 'ishchi-production'
